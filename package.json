@@ -1,0 +1,60 @@
+{
+  "name": "instagram-mcp",
+  "version": "1.0.0",
+  "description": "Instagram web control (account, grid, media, upload, publish, bio) as MCP stdio",
+  "type": "module",
+  "main": "src/index.js",
+  "bin": {
+    "instagram-mcp": "./src/index.js"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test test/*.test.js",
+    "lint": "eslint . --max-warnings 0",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "ci": "npm run format:check && npm run lint && npm test",
+    "prepare": "husky"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "lint-staged": {
+    "*.{js,mjs,cjs}": [
+      "eslint --fix --max-warnings 0",
+      "prettier --write"
+    ],
+    "*.{json,md,yml,yaml,html,css}": [
+      "prettier --write"
+    ]
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/puppe1990/instagram-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/puppe1990/instagram-mcp/issues"
+  },
+  "homepage": "https://github.com/puppe1990/instagram-mcp#readme",
+  "keywords": [
+    "instagram",
+    "mcp",
+    "stdio"
+  ],
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "zod": "^3.23.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@faker-js/faker": "^10.6.0",
+    "eslint": "^10.11.0",
+    "eslint-config-prettier": "^10.1.8",
+    "globals": "^17.12.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.4.0",
+    "prettier": "^3.9.8"
+  }
+}

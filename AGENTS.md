@@ -1,0 +1,85 @@
+# instagram-mcp — regras pra agentes
+
+Stdio MCP de controle da conta logada no Instagram web (`www.instagram.com` GraphQL Polaris + REST `/api/v1`). Skill `/instagram`. Mesmo cookie do ig-md. Sem comentários (fica no ig-md). Sem postar no log.
+
+## Comandos
+
+```bash
+npm ci
+npm test            # node --test + @faker-js/faker
+npm run lint
+npm run format:check
+npm run ci          # prettier + lint + test
+npm start           # stdio MCP
+```
+
+Pre-commit: lint-staged + `npm test`. CI GitHub Actions = `npm run ci`.
+
+## Code style
+
+- Functions: 4–20 lines. Files: alvo 200–300, teto 500.
+- One thing per function, one responsibility per module.
+- Names greppable. Evite `data`, `handler`, `Manager`, `util`.
+- JS sem TypeScript. JSDoc nos exports públicos: intent + um exemplo.
+- Sem duplicação. Early returns. Max 2 níveis de indentação no fluxo.
+- Erro inclui valor recebido e forma esperada.
+
+## Comments
+
+- WHY / proveniência. Não apague intent comments no refactor.
+- Sem comentário que restabelece o óbvio.
+- `doc_id` da grade em `src/constants.js` (Polaris 2026-12-08; eles rotacionam).
+- Publish = REST rupload + `/api/v1/media/configure/` (captura 2026-12-09). GraphQL só atualiza a UI.
+
+## Tests
+
+- Um comando: `npm test`. TDD com faker. Sem www.instagram.com ao vivo.
+- Factories em `test/factories.js` (`faker.seed(20261209)`).
+- Espelho: `src/foo.js` ↔ `test/foo.test.js`.
+- Cada função nova ganha teste. Bugfix ganha regressão.
+- `fetchImpl` injetado. `writeIgConfig` grava tmp 0600.
+
+## Dependencies
+
+- `fetchImpl` injetado em client/me/posts/media/image/publish. Default: `fetch`.
+- Cookie só em `src/config.js` (`loadIgConfig` / `requireIgAuth`). Arquivo `~/.config/instagram/config.json` (mesmo do ig-md).
+- Não logar cookie, csrf, `fb_dtsg`, `lsd`, `sessionid`, `x-ig-www-claim`.
+- `ig_image` / `ig_publish` / `ig_profile_edit` só com pedido explícito.
+- Inbox/DM, carousel, reel, convert_account e dump de comentários ficam fora.
+
+## Structure
+
+```
+src/config.js         IG_COOKIE / ~/.config/instagram/config.json
+src/constants.js      app-id web, doc_ids da grade, UA
+src/session.js        csrf/lsd/dtsg/jazoest/rollout + og
+src/client.js         GET HTML + GraphQL + REST v1 + rupload
+src/shortcode.js      URL /reel(s)|/p/|/tv/ e media_id
+src/profile.js        @usuario / instagram.com/{usuario}
+src/compact.js        me / post / media sem PII
+src/dimensions.js     largura/altura jpeg e png
+src/me.js             GET /api/v1/accounts/edit/web_form_data/
+src/posts.js          PolarisProfilePostsQuery + connection
+src/media.js          ficha do post (og HTML)
+src/image.js          POST i.instagram.com/rupload_igphoto
+src/publish.js        POST /api/v1/media/configure/
+src/profile-edit.js   POST /api/v1/web/accounts/edit/
+src/tools.js          ig_me, ig_posts, ig_media, ig_image, ig_publish, ig_profile_edit
+src/index.js          stdio MCP name instagram
+test/                 node:test
+```
+
+## Formatting
+
+- Prettier + ESLint. Não discuta estilo. `npm run format` / `npm run lint:fix`.
+
+## Logging
+
+- Stdio MCP: JSON nas tools. `console.error` só no boot. Sem cookie no log.
+
+## Defensive
+
+- Timeout 20s; 60s no rupload.
+- 401/403/login → `sessão Instagram expirada — recarregue o cookie`.
+- Outro HTTP → `HTTP {status} {path}` sem body.
+- Sem retry loop. Sem circuit breaker.
