@@ -5,7 +5,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { pathToFileURL } from 'node:url'
 import { z } from 'zod'
 
-import { igImage, igMe, igMedia, igPosts, igProfileEdit, igPublish } from './tools.js'
+import { igImage, igMe, igMedia, igPosts, igProfileEdit, igPublish, igVideo } from './tools.js'
 
 export function buildTools(deps = {}) {
   const opts = () => ({
@@ -52,13 +52,39 @@ export function buildTools(deps = {}) {
       run: async (args) => igImage(args, opts()),
     },
     {
+      name: 'ig_video',
+      description:
+        'Sobe um reel mp4 (capa jpeg opcional; sem capa o ffmpeg tira o 1º frame 1080×1920 yuvj420p). Só use quando o usuário pedir para publicar ou subir reel.',
+      schema: {
+        path: z.string().describe('caminho local do vídeo mp4'),
+        cover: z.string().optional().describe('caminho local da capa jpeg'),
+      },
+      run: async (args) => igVideo(args, opts()),
+    },
+    {
       name: 'ig_publish',
       description:
-        'Publica no feed um jpeg já enviado com ig_image. Só use quando o usuário pedir para publicar. uploadId + caption.',
+        'Publica um jpeg (ig_image) ou um reel (ig_video + productType clips). Só use quando o usuário pedir para publicar. Reel: se pending, não republicar o mesmo uploadId — use ig_posts. Tool timeout 180s.',
       schema: {
-        uploadId: z.string().describe('upload_id devolvido por ig_image'),
+        uploadId: z.string().describe('upload_id devolvido por ig_image ou ig_video'),
         caption: z.string().optional().describe('legenda do post'),
         disableComments: z.boolean().optional().describe('desliga comentários; padrão false'),
+        productType: z
+          .enum(['feed', 'clips'])
+          .optional()
+          .describe('feed para foto, clips para reel; padrão feed'),
+        pollAttempts: z
+          .number()
+          .int()
+          .positive()
+          .optional()
+          .describe('tentativas de configure_to_clips; padrão 24'),
+        pollMs: z
+          .number()
+          .int()
+          .positive()
+          .optional()
+          .describe('espera entre tentativas em ms; padrão 7000'),
       },
       run: async (args) => igPublish(args, opts()),
     },
@@ -98,7 +124,7 @@ function registerIgTool(server, tool) {
   })
 }
 
-/** Stdio MCP with ig_me, ig_posts, ig_media, ig_image, ig_publish, ig_profile_edit.
+/** Stdio MCP with ig_me, ig_posts, ig_media, ig_image, ig_video, ig_publish, ig_profile_edit.
  * @example createServer({ fetchImpl, configPath, env: {} })
  */
 export function createServer(deps = {}) {

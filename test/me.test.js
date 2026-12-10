@@ -4,6 +4,7 @@ import test from 'node:test'
 import { fetchMe } from '../src/me.js'
 import {
   formDataPayload,
+  homeHtml,
   igFetchFake,
   jsonResponse,
   threadOpts,
@@ -26,6 +27,16 @@ test('fetchMe compacta a conta e omite e-mail e telefone', async () => {
   assert.equal(dumped.includes('+5511995597242'), false)
   const form = fetchImpl.calls.find((call) => call.parsed.pathname.includes('web_form_data'))
   assert.equal(form.method, 'GET')
+})
+
+test('fetchMe usa o channel da página quando web_form_data omite username', async () => {
+  const fetchImpl = igFetchFake({
+    html: homeHtml({ username: 'selo_certo' }),
+    me: formDataPayload({ username: '', first_name: 'Selo Certo' }),
+  })
+  const me = await fetchMe(await authed(fetchImpl))
+  assert.equal(me.username, 'selo_certo')
+  assert.equal(me.fullName, 'Selo Certo')
 })
 
 test('fetchMe throws when the form status is not ok', async () => {

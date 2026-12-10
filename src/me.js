@@ -18,7 +18,7 @@ export async function fetchMe(opts = {}) {
     const session = await loadIgPage(url, opts)
     const payload = await igRest({ method: 'GET', path: WEB_FORM_PATH, session, opts })
     throwIfFail(payload)
-    return compactMe(payload)
+    return compactMe(payload, { username: session.channel })
   } catch (error) {
     wrapNetwork(error, url)
   }
