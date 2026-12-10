@@ -17,6 +17,41 @@ export const PNG_1X1 = Buffer.from(
 /** SOF0 JPEG 1080×1080 (parser only; not a full image). */
 export const JPEG_1080 = Buffer.from('ffd8ffc00011080438043803012200021101031101ffd9', 'hex')
 
+/** SOF0 JPEG 1080×1920 (width×height) for 9:16 reel covers. */
+export const JPEG_1080x1920 = Buffer.from('ffd8ffc00011080780043803012200021101031101ffd9', 'hex')
+
+function mp4Box(type, payload) {
+  const body = Buffer.isBuffer(payload) ? payload : Buffer.concat(payload)
+  const buf = Buffer.alloc(8 + body.length)
+  buf.writeUInt32BE(buf.length, 0)
+  buf.write(type, 4, 4, 'ascii')
+  body.copy(buf, 8)
+  return buf
+}
+
+/** Minimal ftyp+moov mp4 with tkhd 16.16 size and mdhd duration. */
+export function fakeMp4({
+  width = 1920,
+  height = 1080,
+  durationMs = 35749,
+  timescale = 1000,
+} = {}) {
+  const tkhd = Buffer.alloc(84)
+  tkhd.writeUInt32BE(width << 16, 76)
+  tkhd.writeUInt32BE(height << 16, 80)
+  const mdhd = Buffer.alloc(24)
+  mdhd.writeUInt32BE(timescale, 12)
+  mdhd.writeUInt32BE(durationMs, 16)
+  return Buffer.concat([
+    mp4Box('ftyp', Buffer.from('isom\x00\x00\x00\x00mp41')),
+    mp4Box('moov', [
+      mp4Box('trak', [mp4Box('tkhd', tkhd), mp4Box('mdia', [mp4Box('mdhd', mdhd)])]),
+    ]),
+  ])
+}
+
+export const MP4_1920 = fakeMp4()
+
 export async function writeIgConfig(payload) {
   const dir = await mkdtemp(join(tmpdir(), 'ig-mcp-'))
   const configPath = join(dir, 'config.json')
@@ -188,6 +223,16 @@ export function igFetchFake(routes = {}) {
     const variables = params.get('variables') ? JSON.parse(params.get('variables')) : {}
     const ctx = { method, parsed, init, friendly, variables, params, headers: init.headers || {} }
     calls.push(ctx)
+    if (parsed.hostname === 'i.instagram.com' && parsed.pathname.startsWith('/rupload_igvideo/')) {
+      if (method === 'GET') {
+        const payload = routes.ruploadVideoOffset ?? { dc: 'test', offset: 0 }
+        if (payload instanceof Response) return payload
+        return jsonResponse(payload)
+      }
+      const payload = routes.ruploadVideo ?? { media_id: '1630118381766889', status: 'ok' }
+      if (payload instanceof Response) return payload
+      return jsonResponse(payload)
+    }
     if (parsed.hostname === 'i.instagram.com' && parsed.pathname.startsWith('/rupload_igphoto/')) {
       const payload = routes.rupload ?? { upload_id: '1796778338666', status: 'ok' }
       if (payload instanceof Response) return payload
@@ -214,6 +259,12 @@ export function igFetchFake(routes = {}) {
     }
     if (parsed.pathname === '/api/v1/media/configure/') {
       const payload = routes.configure ?? configurePayload()
+      if (payload instanceof Response) return payload
+      return jsonResponse(payload)
+    }
+    if (parsed.pathname === '/api/v1/media/configure_to_clips/') {
+      const payload = payloadFor('configureClips', routes, ctx)
+      if (payload == null) return jsonResponse({ error: 'unexpected configure_to_clips' }, 599)
       if (payload instanceof Response) return payload
       return jsonResponse(payload)
     }

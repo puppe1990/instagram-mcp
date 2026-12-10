@@ -36,3 +36,6 @@ export const UPLOAD_TIMEOUT_MS = 60000
 export const WEB_FORM_PATH = '/api/v1/accounts/edit/web_form_data/'
 export const ACCOUNT_EDIT_PATH = '/api/v1/web/accounts/edit/'
 export const MEDIA_CONFIGURE_PATH = '/api/v1/media/configure/'
+export const MEDIA_CONFIGURE_TO_CLIPS_PATH = '/api/v1/media/configure_to_clips/'
+export const CLIPS_POLL_ATTEMPTS = 24
+export const CLIPS_POLL_MS = 7000

@@ -4,6 +4,7 @@ import test from 'node:test'
 import { IgHttpError, igGraphql, igRupload, loadIgPage, wrapNetwork } from '../src/client.js'
 import { SESSION_EXPIRED_MESSAGE } from '../src/constants.js'
 import {
+  MP4_1920,
   PNG_1X1,
   homeHtml,
   htmlResponse,
@@ -99,6 +100,34 @@ test('igRupload posts bytes to i.instagram.com with entity headers', async () =>
   assert.equal(call.headers['x-entity-name'], 'fb_uploader_1796778338666')
   assert.equal(call.headers['content-type'], 'image/png')
   assert.equal(JSON.parse(call.headers['x-instagram-rupload-params']).share_type, 'feed')
+})
+
+test('igRupload GETs offset then POSTs raw mp4 to rupload_igvideo', async () => {
+  const fetchImpl = igFetchFake({ html: homeHtml() })
+  const opts = await authed(fetchImpl)
+  const session = await loadIgPage('https://www.instagram.com/', opts)
+  const payload = await igRupload({
+    uploadId: '1796907211017',
+    bytes: MP4_1920,
+    kind: 'video',
+    params: { is_clips_video: '1', media_type: 2, upload_id: '1796907211017' },
+    session,
+    opts,
+  })
+  assert.equal(payload.status, 'ok')
+  assert.equal(payload.media_id, '1630118381766889')
+  const calls = fetchImpl.calls.filter((item) =>
+    item.parsed.pathname.startsWith('/rupload_igvideo/'),
+  )
+  assert.equal(calls.length, 2)
+  assert.equal(calls[0].method, 'GET')
+  assert.equal(calls[1].method, 'POST')
+  assert.equal(calls[0].parsed.pathname, '/rupload_igvideo/fb_uploader_1796907211017')
+  assert.equal(calls[1].headers['x-entity-length'], String(MP4_1920.byteLength))
+  assert.equal(calls[1].headers['x-entity-name'], 'fb_uploader_1796907211017')
+  assert.equal(calls[1].headers['content-type'], undefined)
+  assert.equal(calls[1].headers['x-entity-type'], undefined)
+  assert.equal(JSON.parse(calls[1].headers['x-instagram-rupload-params']).is_clips_video, '1')
 })
 
 test('wrapNetwork maps fetch TypeError to Instagram indisponível', () => {

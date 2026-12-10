@@ -15,11 +15,14 @@ function formOf(payload) {
 }
 
 /** Signed-in account without email/phone.
+ * Instagram web_form_data sometimes omits username; extras.username is the
+ * page-token channel fallback (session.channel).
  * @example compactMe({ form_data: { username: 'studio.on' } })
+ * @example compactMe({ form_data: { first_name: 'Selo Certo' } }, { username: 'selo_certo' })
  */
-export function compactMe(payload) {
+export function compactMe(payload, extras = {}) {
   const form = formOf(payload)
-  const username = asText(form.username).trim()
+  const username = asText(form.username || extras.username).trim()
   if (!username) throw new Error('conta sem username na resposta')
   return {
     username,
@@ -30,16 +33,18 @@ export function compactMe(payload) {
   }
 }
 
-export function compactUpload({ uploadId, status, width, height, mime }) {
+export function compactUpload({ uploadId, status, width, height, mime, durationMs }) {
   const id = asText(uploadId).trim()
   if (!id) throw new Error('upload sem upload_id na resposta')
-  return {
+  const compact = {
     uploadId: id,
     status: asText(status || 'ok'),
     width: width ?? null,
     height: height ?? null,
     mime: mime || null,
   }
+  if (durationMs != null) compact.durationMs = durationMs
+  return compact
 }
 
 export function compactPublished({ shortcode, mediaId, caption, productType }) {

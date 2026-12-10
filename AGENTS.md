@@ -29,7 +29,8 @@ Pre-commit: lint-staged + `npm test`. CI GitHub Actions = `npm run ci`.
 - WHY / proveniência. Não apague intent comments no refactor.
 - Sem comentário que restabelece o óbvio.
 - `doc_id` da grade em `src/constants.js` (Polaris 2026-12-08; eles rotacionam).
-- Publish = REST rupload + `/api/v1/media/configure/` (captura 2026-12-09). GraphQL só atualiza a UI.
+- Publish foto = REST rupload_igphoto + `/api/v1/media/configure/` (captura 2026-12-09).
+- Publish reel = GET+POST rupload_igvideo + capa rupload_igphoto (mesmo upload_id, media_type 2) + poll `/api/v1/media/configure_to_clips/` (Polariz 2026-12-10). GraphQL só atualiza a UI.
 
 ## Tests
 
@@ -44,8 +45,9 @@ Pre-commit: lint-staged + `npm test`. CI GitHub Actions = `npm run ci`.
 - `fetchImpl` injetado em client/me/posts/media/image/publish. Default: `fetch`.
 - Cookie só em `src/config.js` (`loadIgConfig` / `requireIgAuth`). Arquivo `~/.config/instagram/config.json` (mesmo do ig-md).
 - Não logar cookie, csrf, `fb_dtsg`, `lsd`, `sessionid`, `x-ig-www-claim`.
-- `ig_image` / `ig_publish` / `ig_profile_edit` só com pedido explícito.
-- Inbox/DM, carousel, reel, convert_account e dump de comentários ficam fora.
+- `ig_image` / `ig_video` / `ig_publish` / `ig_profile_edit` só com pedido explícito.
+- Inbox/DM, carousel, convert_account e dump de comentários ficam fora.
+- Reel: poll `configure_to_clips` 24×7s até `media.code`. Pendente só com mensagem de transcode. `{status:ok}` sem code é erro. Timeout consulta o grid (mesma caption) ou devolve `{pending:true,uploadId}` — não republicar. Sem circuit breaker.
 
 ## Structure
 
@@ -58,13 +60,15 @@ src/shortcode.js      URL /reel(s)|/p/|/tv/ e media_id
 src/profile.js        @usuario / instagram.com/{usuario}
 src/compact.js        me / post / media sem PII
 src/dimensions.js     largura/altura jpeg e png
+src/video-probe.js    ftyp + tkhd/mdhd do mp4
 src/me.js             GET /api/v1/accounts/edit/web_form_data/
 src/posts.js          PolarisProfilePostsQuery + connection
 src/media.js          ficha do post (og HTML)
 src/image.js          POST i.instagram.com/rupload_igphoto
-src/publish.js        POST /api/v1/media/configure/
+src/video.js          GET+POST rupload_igvideo + capa jpeg
+src/publish.js        POST configure/ (foto) e configure_to_clips/ (reel)
 src/profile-edit.js   POST /api/v1/web/accounts/edit/
-src/tools.js          ig_me, ig_posts, ig_media, ig_image, ig_publish, ig_profile_edit
+src/tools.js          ig_me, ig_posts, ig_media, ig_image, ig_video, ig_publish, ig_profile_edit
 src/index.js          stdio MCP name instagram
 test/                 node:test
 ```
@@ -82,4 +86,4 @@ test/                 node:test
 - Timeout 20s; 60s no rupload.
 - 401/403/login → `sessão Instagram expirada — recarregue o cookie`.
 - Outro HTTP → `HTTP {status} {path}` sem body.
-- Sem retry loop. Sem circuit breaker.
+- Sem retry genérico. Reel faz poll limitado em `configure_to_clips` (24×7s). Sem circuit breaker.

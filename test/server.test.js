@@ -7,16 +7,17 @@ import test from 'node:test'
 import { MISSING_CONFIG_MESSAGE } from '../src/config.js'
 import { TOOLS, createServer } from '../src/index.js'
 
-test('TOOLS lists the six control tools', () => {
+test('TOOLS lists the seven control tools', () => {
   assert.deepEqual(
     TOOLS.map((tool) => tool.name),
-    ['ig_me', 'ig_posts', 'ig_media', 'ig_image', 'ig_publish', 'ig_profile_edit'],
+    ['ig_me', 'ig_posts', 'ig_media', 'ig_image', 'ig_video', 'ig_publish', 'ig_profile_edit'],
   )
 })
 
 test('write tools mention explicit user ask in the description', () => {
   const byName = Object.fromEntries(TOOLS.map((tool) => [tool.name, tool.description]))
   assert.match(byName.ig_image, /Só use quando o usuário pedir/)
+  assert.match(byName.ig_video, /Só use quando o usuário pedir/)
   assert.match(byName.ig_publish, /Só use quando o usuário pedir/)
   assert.match(byName.ig_profile_edit, /Só use quando o usuário pedir/)
 })

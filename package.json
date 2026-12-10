@@ -1,7 +1,7 @@
 {
   "name": "instagram-mcp",
   "version": "1.0.0",
-  "description": "Instagram web control (account, grid, media, upload, publish, bio) as MCP stdio",
+  "description": "Instagram web control (account, grid, media, photo/reel upload, publish, bio) as MCP stdio",
   "type": "module",
   "main": "src/index.js",
   "bin": {

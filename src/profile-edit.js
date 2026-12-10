@@ -54,7 +54,8 @@ export async function editProfile({
   try {
     const session = await loadIgPage(url, opts)
     const current = await igRest({ method: 'GET', path: WEB_FORM_PATH, session, opts })
-    const form = current?.form_data || {}
+    const form = { ...(current?.form_data || {}) }
+    if (!form.username && session.channel) form.username = session.channel
     const payload = await igRest({
       method: 'POST',
       path: ACCOUNT_EDIT_PATH,
@@ -70,7 +71,7 @@ export async function editProfile({
       external_url: patch.externalUrl ?? form.external_url,
       chaining_enabled: patch.chainingEnabled ?? form.chaining_enabled,
     }
-    return compactMe({ form_data: merged })
+    return compactMe({ form_data: merged }, { username: session.channel })
   } catch (error) {
     wrapNetwork(error, url)
   }
