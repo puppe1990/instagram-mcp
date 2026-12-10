@@ -1,6 +1,7 @@
-import { igRest, loadIgPage, wrapNetwork } from './client.js'
+import { igRest, loadIgPage } from './client.js'
 import { compactMe } from './compact.js'
 import { IG_ORIGIN, WEB_FORM_PATH } from './constants.js'
+import { wrapNetwork } from './ig-http.js'
 
 function throwIfFail(payload) {
   const status = payload?.status

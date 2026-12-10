@@ -37,26 +37,28 @@ function ogContent(html, property) {
   return match ? decodeEntities(match[1]) : ''
 }
 
-/** Tokens + og meta from a logged-in Instagram HTML page.
- * @example parsePageTokens(html)
- */
-export function parsePageTokens(html) {
+function pageAuthTokens(html) {
   const csrf = firstMatch(html, [/"csrf_token":"([^"]+)"/])
   const lsd = firstMatch(html, [/"LSD",\[\],\{"token":"([^"]+)"/, /"lsd":"([^"]+)"/])
   const dtsg = firstMatch(html, [
     /"DTSGInitialData",\[\],\{"token":"([^"]+)"/,
     /"dtsg":\{"token":"([^"]+)"/,
   ])
+  return { csrf, lsd, dtsg, jazoest: dtsg ? jazoestFromDtsg(dtsg) : null }
+}
+
+/** Tokens + og meta from a logged-in Instagram HTML page.
+ * @example parsePageTokens(html)
+ */
+export function parsePageTokens(html) {
+  const auth = pageAuthTokens(html)
   const title = ogContent(html, 'title')
   const username = firstMatch(html, [
     /"owner":\{[^{}]*"username":"([^"]+)"/,
     /"username":"([^"]+)"/,
   ])
   return {
-    csrf,
-    lsd,
-    dtsg,
-    jazoest: dtsg ? jazoestFromDtsg(dtsg) : null,
+    ...auth,
     title,
     channel: username || channelFromTitle(title),
     description: ogContent(html, 'description'),
