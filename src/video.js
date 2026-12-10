@@ -1,71 +1,42 @@
-import { execFile } from 'node:child_process'
-import { mkdtemp, readFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { promisify } from 'node:util'
+import { readFile } from 'node:fs/promises'
 
-import { igRupload, loadIgPage, wrapNetwork } from './client.js'
+import { loadIgPage } from './client.js'
+import { resolveCoverBytes } from './clips-cover.js'
 import { compactUpload } from './compact.js'
 import { IG_ORIGIN } from './constants.js'
 import { imageDimensions } from './dimensions.js'
+import { wrapNetwork } from './ig-http.js'
+import { readLocalBytes } from './read-local-bytes.js'
+import { igRupload } from './rupload.js'
 import { probeMp4 } from './video-probe.js'
 
-const execFileAsync = promisify(execFile)
-
-async function readVideoBytes(filePath, readFileImpl) {
-  const path = String(filePath ?? '').trim()
-  if (!path) throw new Error('caminho do vídeo é obrigatório')
-  try {
-    return await readFileImpl(path)
-  } catch {
-    throw new Error(`vídeo não encontrado: ${path}`)
-  }
+async function readClipsPayload(args) {
+  const readFileImpl = args.readFileImpl ?? readFile
+  if (args.bytes) return { payload: args.bytes, readFileImpl }
+  const payload = await readLocalBytes(args.filePath, readFileImpl, {
+    emptyMessage: 'caminho do vídeo é obrigatório',
+    missingMessage: 'vídeo não encontrado',
+  })
+  return { payload, readFileImpl }
 }
 
-async function readCoverFile(filePath, readFileImpl) {
-  const path = String(filePath ?? '').trim()
-  try {
-    return await readFileImpl(path)
-  } catch {
-    throw new Error(`capa não encontrada: ${path}`)
+async function loadClipsBytes(args) {
+  const { payload, readFileImpl } = await readClipsPayload(args)
+  const size = args.probeVideo ? await args.probeVideo(payload) : probeMp4(payload)
+  const cover = await resolveCoverBytes({
+    coverPath: args.coverPath,
+    coverBytes: args.coverBytes,
+    filePath: args.filePath,
+    readFileImpl,
+    execFileImpl: args.execFileImpl,
+  })
+  return {
+    payload,
+    size,
+    cover,
+    coverSize: imageDimensions(cover),
+    uploadId: String(args.nowMs ?? Date.now()),
   }
-}
-
-const COVER_WIDTH = 1080
-const COVER_HEIGHT = 1920
-const COVER_FILTER = `scale=${COVER_WIDTH}:${COVER_HEIGHT}:force_original_aspect_ratio=decrease,pad=${COVER_WIDTH}:${COVER_HEIGHT}:(ow-iw)/2:(oh-ih)/2`
-
-async function extractCoverJpeg(filePath, execFileImpl) {
-  const dir = await mkdtemp(join(tmpdir(), 'ig-mcp-cover-'))
-  const out = join(dir, 'cover.jpg')
-  try {
-    await execFileImpl('ffmpeg', [
-      '-y',
-      '-ss',
-      '0',
-      '-i',
-      filePath,
-      '-frames:v',
-      '1',
-      '-q:v',
-      '2',
-      '-pix_fmt',
-      'yuvj420p',
-      '-vf',
-      COVER_FILTER,
-      out,
-    ])
-    return await readFile(out)
-  } catch {
-    throw new Error('capa do reel é obrigatória (jpeg) ou instale ffmpeg')
-  }
-}
-
-async function resolveCoverBytes({ coverPath, coverBytes, filePath, readFileImpl, execFileImpl }) {
-  if (coverBytes) return coverBytes
-  if (coverPath) return readCoverFile(coverPath, readFileImpl)
-  if (!filePath) throw new Error('capa do reel é obrigatória (jpeg) ou instale ffmpeg')
-  return extractCoverJpeg(filePath, execFileImpl)
 }
 
 function clipsVideoParams({ uploadId, width, height, durationMs }) {
@@ -101,7 +72,7 @@ function throwIfVideoFail(payload) {
   }
 }
 
-function throwIfCoverFail(payload) {
+function requireCoverUploadId(payload) {
   const uploadId = payload?.upload_id
   if (!uploadId || (payload.status && payload.status !== 'ok')) {
     throw new Error('upload sem upload_id na resposta')
@@ -126,11 +97,11 @@ async function ruploadClipsVideo({ uploadId, payload, size, session, opts }) {
   throwIfVideoFail(body)
 }
 
-async function ruploadClipsCover({ uploadId, cover, coverMime, coverSize, session, opts }) {
+async function ruploadClipsCover({ uploadId, cover, coverSize, session, opts }) {
   const body = await igRupload({
     uploadId,
     bytes: cover,
-    mime: coverMime,
+    mime: coverSize.mime,
     params: clipsCoverParams({
       uploadId,
       width: coverSize.width,
@@ -139,57 +110,32 @@ async function ruploadClipsCover({ uploadId, cover, coverMime, coverSize, sessio
     session,
     opts,
   })
-  return throwIfCoverFail(body)
+  return requireCoverUploadId(body)
+}
+
+function compactClipsUpload(id, size) {
+  return compactUpload({
+    uploadId: id,
+    status: 'ok',
+    width: size.width,
+    height: size.height,
+    mime: 'video/mp4',
+    durationMs: size.durationMs,
+  })
 }
 
 /** Rupload a local mp4 + jpeg cover for a reel. Same Polariz upload_id.
  * @example await uploadClipsVideo({ filePath, coverPath, fetchImpl, configPath, env: {} })
  */
-export async function uploadClipsVideo({
-  filePath,
-  coverPath,
-  bytes,
-  coverBytes,
-  nowMs,
-  fetchImpl,
-  configPath,
-  env,
-  readFileImpl = readFile,
-  execFileImpl = execFileAsync,
-  probeVideo,
-} = {}) {
-  const opts = { fetchImpl, configPath, env }
-  const payload = bytes ?? (await readVideoBytes(filePath, readFileImpl))
-  const size = probeVideo ? await probeVideo(payload) : probeMp4(payload)
-  const cover = await resolveCoverBytes({
-    coverPath,
-    coverBytes,
-    filePath,
-    readFileImpl,
-    execFileImpl,
-  })
-  const coverSize = imageDimensions(cover)
-  const uploadId = String(nowMs ?? Date.now())
+export async function uploadClipsVideo(args = {}) {
+  const opts = { fetchImpl: args.fetchImpl, configPath: args.configPath, env: args.env }
+  const assets = await loadClipsBytes(args)
   const url = `${IG_ORIGIN}/`
   try {
     const session = await loadIgPage(url, opts)
-    await ruploadClipsVideo({ uploadId, payload, size, session, opts })
-    const id = await ruploadClipsCover({
-      uploadId,
-      cover,
-      coverMime: coverSize.mime,
-      coverSize,
-      session,
-      opts,
-    })
-    return compactUpload({
-      uploadId: id,
-      status: 'ok',
-      width: size.width,
-      height: size.height,
-      mime: 'video/mp4',
-      durationMs: size.durationMs,
-    })
+    await ruploadClipsVideo({ ...assets, session, opts })
+    const id = await ruploadClipsCover({ ...assets, session, opts })
+    return compactClipsUpload(id, assets.size)
   } catch (error) {
     wrapNetwork(error, url)
   }

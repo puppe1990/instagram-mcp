@@ -52,25 +52,33 @@ Pre-commit: lint-staged + `npm test`. CI GitHub Actions = `npm run ci`.
 ## Structure
 
 ```
-src/config.js         IG_COOKIE / ~/.config/instagram/config.json
-src/constants.js      app-id web, doc_ids da grade, UA
-src/session.js        csrf/lsd/dtsg/jazoest/rollout + og
-src/client.js         GET HTML + GraphQL + REST v1 + rupload
-src/shortcode.js      URL /reel(s)|/p/|/tv/ e media_id
-src/profile.js        @usuario / instagram.com/{usuario}
-src/compact.js        me / post / media sem PII
-src/dimensions.js     largura/altura jpeg e png
-src/video-probe.js    ftyp + tkhd/mdhd do mp4
-src/me.js             GET /api/v1/accounts/edit/web_form_data/
-src/posts.js          PolarisProfilePostsQuery + connection
-src/media.js          ficha do post (og HTML)
-src/image.js          POST i.instagram.com/rupload_igphoto
-src/video.js          GET+POST rupload_igvideo + capa jpeg
-src/publish.js        POST configure/ (foto) e configure_to_clips/ (reel)
-src/profile-edit.js   POST /api/v1/web/accounts/edit/
-src/tools.js          ig_me, ig_posts, ig_media, ig_image, ig_video, ig_publish, ig_profile_edit
-src/index.js          stdio MCP name instagram
-test/                 node:test
+src/config.js           IG_COOKIE / ~/.config/instagram/config.json
+src/constants.js        app-id web, doc_ids da grade, UA
+src/session.js          csrf/lsd/dtsg/jazoest/rollout + og
+src/ig-http.js          timedFetch, igFetch, wrapNetwork, IgHttpError
+src/client.js           GET HTML + GraphQL + REST v1
+src/rupload.js          GET+POST i.instagram.com rupload (photo/video)
+src/shortcode.js        URL /reel(s)|/p/|/tv/ e media_id
+src/profile.js          @usuario / instagram.com/{usuario}
+src/compact.js          me / post / media sem PII
+src/dimensions.js       largura/altura jpeg e png
+src/video-probe.js      ftyp + tkhd/mdhd do mp4
+src/read-local-bytes.js arquivo local com erro contendo o path
+src/me.js               GET /api/v1/accounts/edit/web_form_data/
+src/posts.js            PolarisProfilePostsQuery + connection
+src/media.js            ficha do post (og HTML)
+src/image.js            POST i.instagram.com/rupload_igphoto
+src/clips-cover.js      ffmpeg 1080×1920 yuvj420p
+src/video.js            GET+POST rupload_igvideo + capa jpeg
+src/configure-body.js   form configure/ + signed_body clips (SIGNATURE. literal)
+src/publish-result.js   compact published / pending clips
+src/publish.js          POST /api/v1/media/configure/ (foto)
+src/publish-clips.js    poll configure_to_clips + pending/grid
+src/profile-edit.js     POST /api/v1/web/accounts/edit/
+src/tools.js            ig_me … ig_profile_edit
+src/tool-defs.js        schemas MCP
+src/index.js            stdio MCP name instagram
+test/                   node:test; src/foo.js ↔ test/foo.test.js
 ```
 
 ## Formatting

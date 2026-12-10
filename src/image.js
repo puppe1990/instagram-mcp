@@ -1,18 +1,21 @@
 import { readFile } from 'node:fs/promises'
 
-import { igRupload, loadIgPage, wrapNetwork } from './client.js'
+import { loadIgPage } from './client.js'
 import { compactUpload } from './compact.js'
 import { IG_ORIGIN } from './constants.js'
 import { imageDimensions } from './dimensions.js'
+import { wrapNetwork } from './ig-http.js'
+import { readLocalBytes } from './read-local-bytes.js'
+import { igRupload } from './rupload.js'
 
-async function readImageBytes(filePath, readFileImpl) {
-  const path = String(filePath ?? '').trim()
-  if (!path) throw new Error('caminho da imagem é obrigatório')
-  try {
-    return await readFileImpl(path)
-  } catch {
-    throw new Error(`imagem não encontrada: ${path}`)
-  }
+async function loadImageBytes({ filePath, bytes, readFileImpl = readFile }) {
+  return (
+    bytes ??
+    (await readLocalBytes(filePath, readFileImpl, {
+      emptyMessage: 'caminho da imagem é obrigatório',
+      missingMessage: 'imagem não encontrada',
+    }))
+  )
 }
 
 function ruploadParams({ uploadId, width, height }) {
@@ -26,48 +29,52 @@ function ruploadParams({ uploadId, width, height }) {
   }
 }
 
-function throwIfUploadFail(payload) {
+function requirePhotoUploadId(payload) {
   const uploadId = payload?.upload_id
   if (!uploadId || (payload.status && payload.status !== 'ok')) {
-    throw new Error(`upload sem upload_id na resposta`)
+    throw new Error('upload sem upload_id na resposta')
   }
   return String(uploadId)
+}
+
+function compactPhotoUpload(body, size) {
+  return compactUpload({
+    uploadId: requirePhotoUploadId(body),
+    status: body.status,
+    width: size.width,
+    height: size.height,
+    mime: size.mime,
+  })
+}
+
+async function ruploadFeedPhoto({ payload, size, uploadId, opts, url }) {
+  const session = await loadIgPage(url, opts)
+  const body = await igRupload({
+    uploadId,
+    bytes: payload,
+    mime: size.mime,
+    params: ruploadParams({ uploadId, width: size.width, height: size.height }),
+    session,
+    opts,
+  })
+  return compactPhotoUpload(body, size)
 }
 
 /** Rupload a local jpeg/png for a feed post. Returns `{ uploadId, width, height, mime }`.
  * @example await uploadFeedImage({ filePath, fetchImpl, configPath, env: {} })
  */
-export async function uploadFeedImage({
-  filePath,
-  bytes,
-  nowMs,
-  fetchImpl,
-  configPath,
-  env,
-  readFileImpl = readFile,
-} = {}) {
-  const opts = { fetchImpl, configPath, env }
-  const payload = bytes ?? (await readImageBytes(filePath, readFileImpl))
+export async function uploadFeedImage(args = {}) {
+  const opts = { fetchImpl: args.fetchImpl, configPath: args.configPath, env: args.env }
+  const payload = await loadImageBytes(args)
   const size = imageDimensions(payload)
-  const uploadId = String(nowMs ?? Date.now())
   const url = `${IG_ORIGIN}/`
   try {
-    const session = await loadIgPage(url, opts)
-    const body = await igRupload({
-      uploadId,
-      bytes: payload,
-      mime: size.mime,
-      params: ruploadParams({ uploadId, width: size.width, height: size.height }),
-      session,
+    return await ruploadFeedPhoto({
+      payload,
+      size,
+      uploadId: String(args.nowMs ?? Date.now()),
       opts,
-    })
-    const id = throwIfUploadFail(body)
-    return compactUpload({
-      uploadId: id,
-      status: body.status,
-      width: size.width,
-      height: size.height,
-      mime: size.mime,
+      url,
     })
   } catch (error) {
     wrapNetwork(error, url)

@@ -1,4 +1,5 @@
-import { loadIgPage, wrapNetwork } from './client.js'
+import { loadIgPage } from './client.js'
+import { wrapNetwork } from './ig-http.js'
 import { captionFromOgTitle } from './session.js'
 import { canonicalUrl, parseShortcode } from './shortcode.js'
 

@@ -1,4 +1,5 @@
-import { igGraphql, loadIgPage, wrapNetwork } from './client.js'
+import { igGraphql, loadIgPage } from './client.js'
+import { wrapNetwork } from './ig-http.js'
 import { POST_PAGE_SIZE, POST_RELAY_FLAGS } from './constants.js'
 import { fetchMe } from './me.js'
 import { invalidProfile, parseProfile } from './profile.js'

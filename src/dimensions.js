@@ -23,6 +23,23 @@ function jpegMarkerLength(bytes, index) {
   return (bytes[index + 2] << 8) | bytes[index + 3]
 }
 
+function jpegSofDimensions(bytes, index) {
+  return {
+    width: (bytes[index + 7] << 8) | bytes[index + 8],
+    height: (bytes[index + 5] << 8) | bytes[index + 6],
+    mime: 'image/jpeg',
+  }
+}
+
+function jpegAdvanceIndex(bytes, index, marker) {
+  const standalone = marker === 0xd8 || marker === 0xd9 || marker === 0x01
+  const rst = marker >= 0xd0 && marker <= 0xd7
+  if (standalone || rst) return index + 2
+  const length = jpegMarkerLength(bytes, index)
+  if (length < 2) return -1
+  return index + 2 + length
+}
+
 function jpegDimensions(bytes) {
   if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null
   let index = 2
@@ -32,22 +49,9 @@ function jpegDimensions(bytes) {
       continue
     }
     const marker = bytes[index + 1]
-    if (JPEG_SOF.has(marker)) {
-      return {
-        width: (bytes[index + 7] << 8) | bytes[index + 8],
-        height: (bytes[index + 5] << 8) | bytes[index + 6],
-        mime: 'image/jpeg',
-      }
-    }
-    const standalone = marker === 0xd8 || marker === 0xd9 || marker === 0x01
-    const rst = marker >= 0xd0 && marker <= 0xd7
-    if (standalone || rst) {
-      index += 2
-      continue
-    }
-    const length = jpegMarkerLength(bytes, index)
-    if (length < 2) break
-    index += 2 + length
+    if (JPEG_SOF.has(marker)) return jpegSofDimensions(bytes, index)
+    index = jpegAdvanceIndex(bytes, index, marker)
+    if (index < 0) break
   }
   return null
 }
