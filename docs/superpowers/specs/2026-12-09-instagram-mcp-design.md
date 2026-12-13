@@ -23,14 +23,19 @@ cookie.
 | Tool              | Hop                                                     | Explicit |
 | ----------------- | ------------------------------------------------------- | -------- |
 | `ig_me`           | GET `/api/v1/accounts/edit/web_form_data/`              | no       |
+| `ig_accounts`     | POST `/api/v1/web/fxcal/ig_sso_users/`                  | no       |
+| `ig_switch`       | POST `/api/v1/web/fxcal/ig_sso_login/` + persist cookie | yes      |
 | `ig_posts`        | PolarisProfilePostsQuery + connection                   | no       |
 | `ig_media`        | GET post HTML, og tags                                  | no       |
 | `ig_image`        | POST `i.instagram.com/rupload_igphoto/fb_uploader_{id}` | yes      |
 | `ig_video`        | GET+POST `rupload_igvideo` + cover `rupload_igphoto`    | yes      |
 | `ig_publish`      | POST `configure/` (foto) or `configure_to_clips/`       | yes      |
 | `ig_profile_edit` | GET form + POST `/api/v1/web/accounts/edit/`            | yes      |
+| `ig_profile_pic`  | rupload_igphoto (no `share_type`) + GraphQL set pic     | yes      |
 
-Out: comments, DMs, carousel, convert_account, bump.
+Out: comments, DMs, carousel, convert_account, bump. Polariz hopper
+(`configure_sidecar`) stays in Brave. MCP switch writes
+`~/.config/instagram/config.json`; it does not change Brave cookies.
 
 ## Publish (Network Listener 2026-12-09, tab ig-purple-stock)
 
@@ -57,16 +62,45 @@ Out: comments, DMs, carousel, convert_account, bump.
    `productType` on `ig_publish` is `clips`. Cover extract is jpeg 1080×1920
    `yuvj420p`.
 
+## Switch (Network Listener 2026-12-13, Polariz hopper Settings)
+
+FXCAL SSO, not Accounts Center GraphQL / convert_account.
+
+1. POST `www.instagram.com/api/v1/web/fxcal/ig_sso_users/` form
+   `fb_dtsg` + `jazoest` → `{ igAccounts: [{ userId, username, … }], status }`.
+   Compact drops pics, Facebook, 2fa. SSO often omits the signed-in handle;
+   prepend `session.channel` with `current: true`.
+2. POST `/api/v1/web/fxcal/ig_sso_login/` form `igUsername` + `waterfall_id`
+   (UUID) + `jazoest` + `fb_dtsg` → `{ authenticated, failure_message, status }`.
+   Persist `Set-Cookie` (`sessionid`, `ds_user_id`, `csrftoken`) into the
+   config file at 0600. `sessionid` must appear on a Set-Cookie line (old
+   sessionid in the merged Cookie is not enough). Env `IG_COOKIE` still wins
+   on load; then return `envCookieWins: true`.
+
+## Profile photo (Brave hopper 2026-12-13, tab ig-selo-certo-pic)
+
+1. JPEG/PNG bytes → rupload `i.instagram.com/rupload_igphoto/fb_uploader_{id}`
+   with `media_type: 1`, width/height, `provenance_metadata` origin EXTERNAL.
+   **No** `share_type: feed` (that is feed publish).
+2. Response `{ upload_id, status: "ok" }`.
+3. POST `www.instagram.com/api/graphql` Relay
+   `PolarisUserActionSetProfilePicMutation` (`doc_id` `28293585443628449`)
+   with `variables: { "upload_id": "<id>" }`. Compact:
+   `{ username, uploadId, status, width, height, mime }` (no CDN URL).
+
 ## Compact
 
 - me: `username`, `fullName`, `biography`, `externalUrl`, `chainingEnabled`
+- accounts: `current`, `accounts: [{ username, userId, current }]`
+- switch: `username`, `switched`, optional `envCookieWins`
 - posts: `shortcode`, `mediaId`, `url`, `caption`, `takenAt`, `commentCount`,
   `likeCount`, `productType`
 - media: + `image`, `title`
 - upload: `uploadId`, `status`, `width`, `height`, `mime` (+ `durationMs` on reel)
+- profile pic: `username`, `uploadId`, `status`, `width`, `height`, `mime`
 - published: `shortcode`, `mediaId`, `url`, `caption`, `productType`
 
-No email, phone, cookie, claim.
+No email, phone, cookie, claim, pics.
 
 ## Stack
 

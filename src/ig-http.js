@@ -87,6 +87,15 @@ export function headerGet(headers, name) {
   return null
 }
 
+/** All Set-Cookie lines (Node getSetCookie, else a single header).
+ * @example headerSetCookies(response.headers)
+ */
+export function headerSetCookies(headers) {
+  if (headers && typeof headers.getSetCookie === 'function') return headers.getSetCookie()
+  const value = headerGet(headers, 'set-cookie')
+  return value ? [value] : []
+}
+
 /** Cookie-authed fetch with timeout and session-expired mapping.
  * @example const { response, text } = await igFetch(url, { method: 'GET' }, opts)
  */

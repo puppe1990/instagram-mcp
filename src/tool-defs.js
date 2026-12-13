@@ -1,6 +1,17 @@
 import { z } from 'zod'
 
-import { igImage, igMe, igMedia, igPosts, igProfileEdit, igPublish, igVideo } from './tools.js'
+import {
+  igAccounts,
+  igImage,
+  igMe,
+  igMedia,
+  igPosts,
+  igProfileEdit,
+  igProfilePic,
+  igPublish,
+  igSwitch,
+  igVideo,
+} from './tools.js'
 
 function clientOpts(deps) {
   return {
@@ -16,6 +27,28 @@ function igMeDef(deps) {
     description: 'Conta logada no Instagram web (username, nome, bio, site). Sem e-mail/telefone.',
     schema: {},
     run: async (args) => igMe(args, clientOpts(deps)),
+  }
+}
+
+function igAccountsDef(deps) {
+  return {
+    name: 'ig_accounts',
+    description:
+      'Lista as contas Instagram ligadas na sessão web (Switch accounts). Sem foto, sem Facebook.',
+    schema: {},
+    run: async (args) => igAccounts(args, clientOpts(deps)),
+  }
+}
+
+function igSwitchDef(deps) {
+  return {
+    name: 'ig_switch',
+    description:
+      'Troca a sessão web para outro handle ligado e grava o cookie em ~/.config/instagram/config.json. Só use quando o usuário pedir para trocar de conta.',
+    schema: {
+      username: z.string().describe('username sem @ da conta ligada'),
+    },
+    run: async (args) => igSwitch(args, clientOpts(deps)),
   }
 }
 
@@ -115,17 +148,32 @@ function igProfileEditDef(deps) {
   }
 }
 
+function igProfilePicDef(deps) {
+  return {
+    name: 'ig_profile_pic',
+    description:
+      'Troca a foto de perfil da conta logada (jpeg/png local). Só use quando o usuário pedir para trocar a foto de perfil.',
+    schema: {
+      path: z.string().describe('caminho local da imagem jpeg ou png'),
+    },
+    run: async (args) => igProfilePic(args, clientOpts(deps)),
+  }
+}
+
 /** MCP tool list for the instagram stdio server.
  * @example buildTools({ fetchImpl, configPath, env: {} })
  */
 export function buildTools(deps = {}) {
   return [
     igMeDef(deps),
+    igAccountsDef(deps),
+    igSwitchDef(deps),
     igPostsDef(deps),
     igMediaDef(deps),
     igImageDef(deps),
     igVideoDef(deps),
     igPublishDef(deps),
     igProfileEditDef(deps),
+    igProfilePicDef(deps),
   ]
 }

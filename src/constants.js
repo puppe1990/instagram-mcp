@@ -10,11 +10,13 @@ export const CHROME_UA =
 export const DOC_IDS = {
   posts: '28799618243050172',
   postsPage: '29059488230420563',
+  profilePic: '28293585443628449',
 }
 
 export const FRIENDLY = {
   posts: 'PolarisProfilePostsQuery',
   postsPage: 'PolarisProfilePostsTabContentQuery_connection',
+  profilePic: 'PolarisUserActionSetProfilePicMutation',
 }
 
 export const POST_RELAY_FLAGS = {
@@ -35,6 +37,8 @@ export const UPLOAD_TIMEOUT_MS = 60000
 
 export const WEB_FORM_PATH = '/api/v1/accounts/edit/web_form_data/'
 export const ACCOUNT_EDIT_PATH = '/api/v1/web/accounts/edit/'
+export const SSO_USERS_PATH = '/api/v1/web/fxcal/ig_sso_users/'
+export const SSO_LOGIN_PATH = '/api/v1/web/fxcal/ig_sso_login/'
 export const MEDIA_CONFIGURE_PATH = '/api/v1/media/configure/'
 export const MEDIA_CONFIGURE_TO_CLIPS_PATH = '/api/v1/media/configure_to_clips/'
 export const CLIPS_POLL_ATTEMPTS = 24

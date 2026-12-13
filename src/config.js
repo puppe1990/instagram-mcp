@@ -1,5 +1,6 @@
-import { readFile } from 'node:fs/promises'
+import { chmod, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
+import { dirname } from 'node:path'
 
 export const MISSING_CONFIG_MESSAGE = 'configure IG_COOKIE ou ~/.config/instagram/config.json'
 
@@ -14,7 +15,7 @@ function pick(envVal, fileVal) {
   return fromFile || null
 }
 
-function csrfFromCookie(cookie) {
+export function csrfFromCookie(cookie) {
   const match = String(cookie || '').match(/(?:^|;\s*)csrftoken=([^;]+)/)
   return match ? decodeURIComponent(match[1]) : null
 }
@@ -44,4 +45,56 @@ export async function requireIgAuth(opts = {}) {
     throw new Error(MISSING_CONFIG_MESSAGE)
   }
   return loaded
+}
+
+function cookiePairs(header) {
+  const map = new Map()
+  for (const part of String(header || '').split(';')) {
+    const trimmed = part.trim()
+    const eq = trimmed.indexOf('=')
+    if (eq <= 0) continue
+    map.set(trimmed.slice(0, eq), trimmed.slice(eq + 1))
+  }
+  return map
+}
+
+function applySetCookieLine(map, line) {
+  const first = String(line || '')
+    .split(';')[0]
+    .trim()
+  const eq = first.indexOf('=')
+  if (eq <= 0) return
+  map.set(first.slice(0, eq), first.slice(eq + 1))
+}
+
+/** Merge Set-Cookie name=value pairs onto an existing Cookie header.
+ * @example mergeSetCookie('sessionid=old; mid=1', ['sessionid=new; Path=/'])
+ */
+export function mergeSetCookie(existing, setCookieLines) {
+  const map = cookiePairs(existing)
+  for (const line of setCookieLines || []) applySetCookieLine(map, line)
+  return [...map.entries()].map(([name, value]) => `${name}=${value}`).join('; ')
+}
+
+async function readConfigFile(path) {
+  try {
+    return JSON.parse(await readFile(path, 'utf8'))
+  } catch (error) {
+    if (error && error.code !== 'ENOENT') throw error
+    return {}
+  }
+}
+
+/** Merge cookie/csrf into the config file at 0600. Env still wins on load.
+ * @example await saveIgConfig({ configPath, cookie, csrf: 'token' })
+ */
+export async function saveIgConfig({ configPath, env = process.env, cookie, csrf } = {}) {
+  const path = configPath || env.IG_CONFIG_PATH || defaultConfigPath()
+  const file = await readConfigFile(path)
+  if (cookie != null) file.cookie = cookie
+  if (csrf != null) file.csrf = csrf
+  await mkdir(dirname(path), { recursive: true })
+  await writeFile(path, `${JSON.stringify(file)}\n`, { mode: 0o600 })
+  await chmod(path, 0o600)
+  return path
 }
