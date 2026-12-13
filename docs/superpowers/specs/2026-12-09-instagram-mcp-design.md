@@ -26,6 +26,7 @@ cookie.
 | `ig_accounts`     | POST `/api/v1/web/fxcal/ig_sso_users/`                  | no       |
 | `ig_switch`       | POST `/api/v1/web/fxcal/ig_sso_login/` + persist cookie | yes      |
 | `ig_convert`      | POST `/api/v1/business/account/convert_account/`        | yes      |
+| `ig_insights`     | GraphQL `PolarisAccountInsights*` `/accounts/insights/` | no       |
 | `ig_posts`        | PolarisProfilePostsQuery + connection                   | no       |
 | `ig_media`        | GET post HTML, og tags                                  | no       |
 | `ig_image`        | POST `i.instagram.com/rupload_igphoto/fb_uploader_{id}` | yes      |
@@ -34,7 +35,8 @@ cookie.
 | `ig_profile_edit` | GET form + POST `/api/v1/web/accounts/edit/`            | yes      |
 | `ig_profile_pic`  | rupload_igphoto (no `share_type`) + GraphQL set pic     | yes      |
 
-Out: comments, DMs, carousel, bump, contact/WABA/Facebook Page on convert.
+Out: comments, DMs, carousel, bump, contact/WABA/Facebook Page on convert,
+Conversations/Content-grid Insights.
 Polariz hopper (`configure_sidecar`) stays in Brave. MCP switch writes
 `~/.config/instagram/config.json`; it does not change Brave cookies.
 
@@ -99,6 +101,24 @@ this tool. Compact:
 email/phone). Example category Software `2211`. Conversion makes the
 account public.
 
+## Insights (Polariz hopper 2026-12-13, `/accounts/insights/?timeframe=30`)
+
+Account overview GraphQL on `www.instagram.com/api/graphql`, cookie session,
+empty `access_token`. `query_params.id` is `ds_user_id` (IG pk, not the
+Facebook `user.id` `17841…`). Polariz `DateTime.now(Timezone.PST8PDT)`:
+account metrics use start-of-day windows; top content uses a rolling
+`now - N days`. `timeframe` 7|14|30|90 (default 30). Compact:
+`{ username, timeframe, views, viewers, reach, interactions,
+accountsEngaged, profileVisits, bioLinkClicks, followers, viewsByType,
+topContent }` (no CDN thumbs). Personal accounts have no
+`business_manager` — error `insights só na conta profissional`. Content
+grid `/accounts/insights/content/` and Conversations stay hopper.
+
+doc_ids (13/12/2026): Views `30199798146294065`, Interactions
+`29472679752386265`, Profile `28984645091217413`, Followers
+`26423774523944994`, ViewsByContent `29309017955434696`, TopViews
+`29799683436381654`, TopInteractions `29741011412197136`.
+
 ## Profile photo (Brave hopper 2026-12-13, tab ig-selo-certo-pic)
 
 1. JPEG/PNG bytes → rupload `i.instagram.com/rupload_igphoto/fb_uploader_{id}`
@@ -116,6 +136,10 @@ account public.
 - accounts: `current`, `accounts: [{ username, userId, current }]`
 - switch: `username`, `switched`, optional `envCookieWins`
 - convert: `username`, `accountType`, `categoryId`, `showCategory`, `converted`
+- insights: `username`, `timeframe`, `views`, `viewers`, `reach`,
+  `interactions`, `accountsEngaged`, `profileVisits`, `bioLinkClicks`,
+  `followers`, `viewsByType`, `topContent[{ mediaId, productType, views,
+accountsEngaged, takenAt }]`
 - posts: `shortcode`, `mediaId`, `url`, `caption`, `takenAt`, `commentCount`,
   `likeCount`, `productType`
 - media: + `image`, `title`

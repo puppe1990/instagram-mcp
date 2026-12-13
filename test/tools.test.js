@@ -8,6 +8,7 @@ import {
   igAccounts,
   igConvert,
   igImage,
+  igInsights,
   igMe,
   igMedia,
   igPosts,
@@ -27,6 +28,7 @@ import {
   feedPayload,
   formDataPayload,
   igFetchFake,
+  insightsRoutes,
   mediaHtml,
   profilePicPayload,
   setCookieResponse,
@@ -167,6 +169,19 @@ test('igConvert converts the signed-in account to business', async () => {
     showCategory: true,
     converted: true,
   })
+})
+
+test('igInsights returns the professional dashboard compact', async () => {
+  const fetchImpl = igFetchFake(insightsRoutes())
+  const configPath = await writeIgConfig({
+    cookie: 'csrftoken=testcsrf; sessionid=s; ds_user_id=37709487880',
+  })
+  const result = await igInsights({ timeframe: 30 }, threadOpts(fetchImpl, configPath))
+  assert.equal(result.username, 'purplestockapp')
+  assert.equal(result.timeframe, 30)
+  assert.equal(result.views, 30)
+  assert.equal(result.followers, 5)
+  assert.equal(result.topContent[0].productType, 'clips')
 })
 
 test('igSwitch persists the SSO session cookie', async () => {

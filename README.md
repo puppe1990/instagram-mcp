@@ -1,9 +1,9 @@
 # instagram-mcp
 
 Stdio MCP that controls a logged-in Instagram web session: the account form,
-linked handles, account switch, professional convert, a profile grid, one post
-ficha, photo upload, reel upload, feed/reel publish, bio edit, and profile
-photo.
+linked handles, account switch, professional convert, professional insights, a
+profile grid, one post ficha, photo upload, reel upload, feed/reel publish,
+bio edit, and profile photo.
 
 [![CI](https://github.com/puppe1990/instagram-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/puppe1990/instagram-mcp/actions/workflows/ci.yml)
 
@@ -40,6 +40,7 @@ or `--profile instagram`.
 | `ig_accounts`     | yes  | linked handles (Switch accounts); no pics                    |
 | `ig_switch`       | yes  | FXCAL SSO login + persist Set-Cookie — explicit ask          |
 | `ig_convert`      | yes  | personal → Business/Creator — explicit ask                   |
+| `ig_insights`     | yes  | professional dashboard (views, visits, top content)          |
 | `ig_posts`        | yes  | grid; `url` optional (`@user` or profile URL; default: self) |
 | `ig_media`        | yes  | one post ficha (`/p/` `/reel(s)/` `/tv/` or shortcode)       |
 | `ig_image`        | yes  | rupload a local jpeg/png — explicit ask                      |
@@ -60,9 +61,13 @@ Clips poll `configure_to_clips` up to 24×7s. If the tool returns
 uses the env (`envCookieWins: true`). `ig_convert` POSTs Polariz
 `/api/v1/business/account/convert_account/` (`accountType` business|creator,
 required `categoryId`, `showCategory`). It makes the profile public and skips
-contact, WhatsApp and Facebook Page (those stay in the Brave hopper). Polariz
-carousel hopper stays in Brave. Comments stay in ig-md. Inbox and carousel
-stay out.
+contact, WhatsApp and Facebook Page (those stay in the Brave hopper).
+`ig_insights` reads Polariz GraphQL `PolarisAccountInsights*` for the signed-in
+Business/Creator account (`timeframe` 7|14|30|90, default 30). Compact keeps
+views, viewers, reach, interactions, accounts engaged, profile visits, followers
+and top content (no CDN thumbs). Personal accounts fail with a professional-only
+message. Polariz carousel hopper stays in Brave. Comments stay in ig-md. Inbox
+and carousel stay out.
 
 ## Test
 
