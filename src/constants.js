@@ -39,6 +39,7 @@ export const WEB_FORM_PATH = '/api/v1/accounts/edit/web_form_data/'
 export const ACCOUNT_EDIT_PATH = '/api/v1/web/accounts/edit/'
 export const SSO_USERS_PATH = '/api/v1/web/fxcal/ig_sso_users/'
 export const SSO_LOGIN_PATH = '/api/v1/web/fxcal/ig_sso_login/'
+export const CONVERT_ACCOUNT_PATH = '/api/v1/business/account/convert_account/'
 export const MEDIA_CONFIGURE_PATH = '/api/v1/media/configure/'
 export const MEDIA_CONFIGURE_TO_CLIPS_PATH = '/api/v1/media/configure_to_clips/'
 export const CLIPS_POLL_ATTEMPTS = 24

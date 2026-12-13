@@ -100,6 +100,21 @@ export function compactUpload({ uploadId, status, width, height, mime, durationM
   return compact
 }
 
+/** Professional conversion: type + category, no email/phone/Facebook.
+ * @example compactConvert({ username: 'prato_ai', accountType: 'business', categoryId: '2211', showCategory: true })
+ */
+export function compactConvert({ username, accountType, categoryId, showCategory }) {
+  const handle = asText(username).trim()
+  if (!handle) throw new Error('conta sem username na resposta')
+  return {
+    username: handle,
+    accountType,
+    categoryId: asText(categoryId),
+    showCategory: asBool(showCategory),
+    converted: true,
+  }
+}
+
 export function compactPublished({ shortcode, mediaId, caption, productType }) {
   const code = asText(shortcode).trim()
   if (!code) throw new Error('post sem código na resposta')

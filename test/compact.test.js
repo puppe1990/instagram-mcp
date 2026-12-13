@@ -5,6 +5,7 @@ import { faker } from '@faker-js/faker'
 
 import {
   compactAccounts,
+  compactConvert,
   compactMe,
   compactProfilePic,
   compactPublished,
@@ -185,5 +186,32 @@ test('compactPublished builds /p/ or /reels/ from productType', () => {
   assert.throws(
     () => compactPublished({ shortcode: '', mediaId: '1' }),
     (error) => error.message === 'post sem código na resposta',
+  )
+})
+
+test('compactConvert keeps type and category and drops email and phone', () => {
+  const username = fakeUsername()
+  const categoryId = String(faker.number.int({ min: 2000, max: 9999 }))
+  const compact = compactConvert({
+    username,
+    accountType: 'business',
+    categoryId,
+    showCategory: true,
+    email: 'secret@example.com',
+    phone: '+5511995597242',
+  })
+  assert.deepEqual(compact, {
+    username,
+    accountType: 'business',
+    categoryId,
+    showCategory: true,
+    converted: true,
+  })
+  const dumped = JSON.stringify(compact)
+  assert.equal(dumped.includes('secret@example.com'), false)
+  assert.equal(dumped.includes('+5511995597242'), false)
+  assert.throws(
+    () => compactConvert({ username: '', accountType: 'business', categoryId: '1' }),
+    (error) => error.message === 'conta sem username na resposta',
   )
 })

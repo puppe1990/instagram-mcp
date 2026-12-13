@@ -33,6 +33,7 @@ Pre-commit: lint-staged + `npm test`. CI GitHub Actions = `npm run ci`.
 - Foto de perfil = rupload_igphoto sem `share_type` + GraphQL `PolarisUserActionSetProfilePicMutation` `doc_id` 28293585443628449 (Brave hopper 2026-12-13).
 - Publish reel = GET+POST rupload_igvideo + capa rupload_igphoto (mesmo upload_id, media_type 2) + poll `/api/v1/media/configure_to_clips/` (Polariz 2026-12-10). GraphQL só atualiza a UI.
 - Switch = POST FXCAL `ig_sso_users` / `ig_sso_login` (Polariz hopper 2026-12-13). Persist Set-Cookie; env `IG_COOKIE` vence no load.
+- Convert = POST `/api/v1/business/account/convert_account/` (Polariz 2026-12-13, `entry_point=ig_web_settings`). `to_account_type` 2=business 3=creator. Sem `update_business_info`.
 
 ## Tests
 
@@ -47,8 +48,8 @@ Pre-commit: lint-staged + `npm test`. CI GitHub Actions = `npm run ci`.
 - `fetchImpl` injetado em client/me/posts/media/image/publish. Default: `fetch`.
 - Cookie só em `src/config.js` (`loadIgConfig` / `requireIgAuth`). Arquivo `~/.config/instagram/config.json` (mesmo do ig-md).
 - Não logar cookie, csrf, `fb_dtsg`, `lsd`, `sessionid`, `x-ig-www-claim`.
-- `ig_image` / `ig_video` / `ig_publish` / `ig_profile_edit` / `ig_profile_pic` / `ig_switch` só com pedido explícito.
-- Inbox/DM, carousel, convert_account e dump de comentários ficam fora.
+- `ig_image` / `ig_video` / `ig_publish` / `ig_profile_edit` / `ig_profile_pic` / `ig_switch` / `ig_convert` só com pedido explícito.
+- Inbox/DM, carousel e dump de comentários ficam fora. Convert: POST Polariz `/api/v1/business/account/convert_account/` (`ig_web_settings`, `to_account_type` 2 business / 3 creator). Contato, WABA e Facebook Page ficam no hopper.
 - Switch: POST FXCAL `ig_sso_users` / `ig_sso_login`. Persist Set-Cookie em `config.json` 0600. Env `IG_COOKIE` vence no load (`envCookieWins`). Polariz hopper fica no Brave.
 - Reel: poll `configure_to_clips` 24×7s até `media.code`. Pendente só com mensagem de transcode. `{status:ok}` sem code é erro. Timeout consulta o grid (mesma caption) ou devolve `{pending:true,uploadId}` — não republicar. Sem circuit breaker.
 
@@ -70,6 +71,7 @@ src/read-local-bytes.js arquivo local com erro contendo o path
 src/me.js               GET /api/v1/accounts/edit/web_form_data/
 src/accounts.js         POST /api/v1/web/fxcal/ig_sso_users/
 src/switch.js           POST /api/v1/web/fxcal/ig_sso_login/ + persist cookie
+src/convert.js          POST /api/v1/business/account/convert_account/ (business/creator)
 src/posts.js            PolarisProfilePostsQuery + connection
 src/media.js            ficha do post (og HTML)
 src/image.js            POST i.instagram.com/rupload_igphoto
@@ -81,7 +83,7 @@ src/publish.js          POST /api/v1/media/configure/ (foto)
 src/publish-clips.js    poll configure_to_clips + pending/grid
 src/profile-edit.js     POST /api/v1/web/accounts/edit/
 src/profile-pic.js      rupload_igphoto (sem share_type) + PolarisUserActionSetProfilePicMutation
-src/tools.js            ig_me, ig_accounts, ig_switch … ig_profile_edit, ig_profile_pic
+src/tools.js            ig_me, ig_accounts, ig_switch, ig_convert … ig_profile_edit, ig_profile_pic
 src/tool-defs.js        schemas MCP
 src/index.js            stdio MCP name instagram
 test/                   node:test; src/foo.js ↔ test/foo.test.js

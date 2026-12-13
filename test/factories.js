@@ -332,6 +332,12 @@ export function igFetchFake(routes = {}) {
       if (payload instanceof Response) return payload
       return jsonResponse(payload)
     }
+    if (parsed.pathname === '/api/v1/business/account/convert_account/') {
+      const payload = payloadFor('convert', routes, ctx)
+      if (payload == null) return jsonResponse({ error: 'unexpected convert_account' }, 599)
+      if (payload instanceof Response) return payload
+      return jsonResponse(payload)
+    }
     return jsonResponse({ error: `unexpected ${method} ${parsed.pathname}` }, 599)
   }
   fetchImpl.calls = calls

@@ -25,6 +25,7 @@ cookie.
 | `ig_me`           | GET `/api/v1/accounts/edit/web_form_data/`              | no       |
 | `ig_accounts`     | POST `/api/v1/web/fxcal/ig_sso_users/`                  | no       |
 | `ig_switch`       | POST `/api/v1/web/fxcal/ig_sso_login/` + persist cookie | yes      |
+| `ig_convert`      | POST `/api/v1/business/account/convert_account/`        | yes      |
 | `ig_posts`        | PolarisProfilePostsQuery + connection                   | no       |
 | `ig_media`        | GET post HTML, og tags                                  | no       |
 | `ig_image`        | POST `i.instagram.com/rupload_igphoto/fb_uploader_{id}` | yes      |
@@ -33,8 +34,8 @@ cookie.
 | `ig_profile_edit` | GET form + POST `/api/v1/web/accounts/edit/`            | yes      |
 | `ig_profile_pic`  | rupload_igphoto (no `share_type`) + GraphQL set pic     | yes      |
 
-Out: comments, DMs, carousel, convert_account, bump. Polariz hopper
-(`configure_sidecar`) stays in Brave. MCP switch writes
+Out: comments, DMs, carousel, bump, contact/WABA/Facebook Page on convert.
+Polariz hopper (`configure_sidecar`) stays in Brave. MCP switch writes
 `~/.config/instagram/config.json`; it does not change Brave cookies.
 
 ## Publish (Network Listener 2026-12-09, tab ig-purple-stock)
@@ -77,6 +78,27 @@ FXCAL SSO, not Accounts Center GraphQL / convert_account.
    sessionid in the merged Cookie is not enough). Env `IG_COOKIE` still wins
    on load; then return `envCookieWins: true`.
 
+## Convert (Polariz web 2026-12-13, `/accounts/convert_to_professional_account/`)
+
+Web hop is REST, not GraphQL. `PolarisInstapi.apiPost` to
+`/api/v1/business/account/convert_account/`. `encodeInterestAccountType`:
+personal `1`, business `2`, creator (`media_creator`) `3`. Entry point
+`ig_web_settings`. Body:
+
+- `category_id`
+- `to_account_type` (`2` business / `3` creator)
+- `should_show_category` `1`/`0`
+- `set_public` true
+- `should_bypass_contact_check` true (contact stays hopper)
+- `create_business_id` false (skip Facebook Page)
+- `entry_point=ig_web_settings`
+
+Contact is a later POST `/api/v1/accounts/update_business_info/` — out of
+this tool. Compact:
+`{ username, accountType, categoryId, showCategory, converted }` (no
+email/phone). Example category Software `2211`. Conversion makes the
+account public.
+
 ## Profile photo (Brave hopper 2026-12-13, tab ig-selo-certo-pic)
 
 1. JPEG/PNG bytes → rupload `i.instagram.com/rupload_igphoto/fb_uploader_{id}`
@@ -93,6 +115,7 @@ FXCAL SSO, not Accounts Center GraphQL / convert_account.
 - me: `username`, `fullName`, `biography`, `externalUrl`, `chainingEnabled`
 - accounts: `current`, `accounts: [{ username, userId, current }]`
 - switch: `username`, `switched`, optional `envCookieWins`
+- convert: `username`, `accountType`, `categoryId`, `showCategory`, `converted`
 - posts: `shortcode`, `mediaId`, `url`, `caption`, `takenAt`, `commentCount`,
   `likeCount`, `productType`
 - media: + `image`, `title`

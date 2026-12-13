@@ -1,4 +1,5 @@
 import { fetchAccounts } from './accounts.js'
+import { convertAccount } from './convert.js'
 import { uploadFeedImage } from './image.js'
 import { fetchMedia } from './media.js'
 import { fetchMe } from './me.js'
@@ -36,6 +37,18 @@ export async function igAccounts(_args, opts = {}) {
  */
 export async function igSwitch(args, opts = {}) {
   return switchAccount({ username: args.username, ...deps(opts) })
+}
+
+/** Convert the signed-in account to Business or Creator. Explicit convert only.
+ * @example await igConvert({ accountType: 'business', categoryId: '2211' }, opts)
+ */
+export async function igConvert(args, opts = {}) {
+  return convertAccount({
+    accountType: args.accountType,
+    categoryId: args.categoryId,
+    showCategory: args.showCategory,
+    ...deps(opts),
+  })
 }
 
 /** Profile grid. Empty url uses the signed-in account.
