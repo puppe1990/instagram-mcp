@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import {
   igAccounts,
+  igConvert,
   igImage,
   igMe,
   igMedia,
@@ -49,6 +50,23 @@ function igSwitchDef(deps) {
       username: z.string().describe('username sem @ da conta ligada'),
     },
     run: async (args) => igSwitch(args, clientOpts(deps)),
+  }
+}
+
+function igConvertDef(deps) {
+  return {
+    name: 'ig_convert',
+    description:
+      'Converte a conta logada para profissional (Business ou Creator) e deixa o perfil público. categoryId é o id da categoria (ex. Software 2211). Só use quando o usuário pedir para converter a conta. Contato, WhatsApp e Facebook Page ficam fora.',
+    schema: {
+      categoryId: z.string().describe('id da categoria profissional (ex. 2211 Software)'),
+      accountType: z
+        .enum(['business', 'creator'])
+        .optional()
+        .describe('business ou creator; padrão business'),
+      showCategory: z.boolean().optional().describe('mostra a categoria no perfil; padrão true'),
+    },
+    run: async (args) => igConvert(args, clientOpts(deps)),
   }
 }
 
@@ -168,6 +186,7 @@ export function buildTools(deps = {}) {
     igMeDef(deps),
     igAccountsDef(deps),
     igSwitchDef(deps),
+    igConvertDef(deps),
     igPostsDef(deps),
     igMediaDef(deps),
     igImageDef(deps),

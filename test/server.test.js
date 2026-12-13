@@ -7,13 +7,14 @@ import test from 'node:test'
 import { MISSING_CONFIG_MESSAGE } from '../src/config.js'
 import { TOOLS, createServer } from '../src/index.js'
 
-test('TOOLS lists the ten control tools', () => {
+test('TOOLS lists the eleven control tools', () => {
   assert.deepEqual(
     TOOLS.map((tool) => tool.name),
     [
       'ig_me',
       'ig_accounts',
       'ig_switch',
+      'ig_convert',
       'ig_posts',
       'ig_media',
       'ig_image',
@@ -33,6 +34,7 @@ test('write tools mention explicit user ask in the description', () => {
   assert.match(byName.ig_profile_edit, /Só use quando o usuário pedir/)
   assert.match(byName.ig_profile_pic, /Só use quando o usuário pedir/)
   assert.match(byName.ig_switch, /Só use quando o usuário pedir/)
+  assert.match(byName.ig_convert, /Só use quando o usuário pedir/)
 })
 
 test('createServer registers the instagram tools', () => {

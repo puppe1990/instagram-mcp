@@ -6,6 +6,7 @@ import test from 'node:test'
 
 import {
   igAccounts,
+  igConvert,
   igImage,
   igMe,
   igMedia,
@@ -154,6 +155,18 @@ test('igAccounts lists linked handles', async () => {
     result.accounts.some((row) => row.username === other),
     true,
   )
+})
+
+test('igConvert converts the signed-in account to business', async () => {
+  const fetchImpl = igFetchFake({ convert: { status: 'ok' } })
+  const result = await igConvert({ categoryId: '2211' }, await deps(fetchImpl))
+  assert.deepEqual(result, {
+    username: 'purplestockapp',
+    accountType: 'business',
+    categoryId: '2211',
+    showCategory: true,
+    converted: true,
+  })
 })
 
 test('igSwitch persists the SSO session cookie', async () => {
