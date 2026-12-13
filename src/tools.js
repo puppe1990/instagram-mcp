@@ -1,9 +1,12 @@
+import { fetchAccounts } from './accounts.js'
 import { uploadFeedImage } from './image.js'
 import { fetchMedia } from './media.js'
 import { fetchMe } from './me.js'
 import { fetchProfilePosts } from './posts.js'
 import { editProfile } from './profile-edit.js'
+import { uploadProfilePic } from './profile-pic.js'
 import { publishClips, publishFeed } from './publish.js'
+import { switchAccount } from './switch.js'
 import { uploadClipsVideo } from './video.js'
 
 function deps(opts) {
@@ -19,6 +22,20 @@ function deps(opts) {
  */
 export async function igMe(_args, opts = {}) {
   return fetchMe(deps(opts))
+}
+
+/** Linked Instagram handles (Switch accounts).
+ * @example await igAccounts({}, opts)
+ */
+export async function igAccounts(_args, opts = {}) {
+  return fetchAccounts(deps(opts))
+}
+
+/** Switch the web cookie among linked handles. Explicit switch only.
+ * @example await igSwitch({ username: 'hora_solar' }, opts)
+ */
+export async function igSwitch(args, opts = {}) {
+  return switchAccount({ username: args.username, ...deps(opts) })
 }
 
 /** Profile grid. Empty url uses the signed-in account.
@@ -74,4 +91,11 @@ export async function igPublish(args, opts = {}) {
  */
 export async function igProfileEdit(args, opts = {}) {
   return editProfile({ ...args, ...deps(opts) })
+}
+
+/** Rupload jpeg/png and set it as the profile photo. Explicit pic change only.
+ * @example await igProfilePic({ path: '/tmp/avatar.jpg' }, opts)
+ */
+export async function igProfilePic(args, opts = {}) {
+  return uploadProfilePic({ filePath: args.path, ...deps(opts) })
 }

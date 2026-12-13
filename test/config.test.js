@@ -4,7 +4,15 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 
-import { MISSING_CONFIG_MESSAGE, loadIgConfig, requireIgAuth } from '../src/config.js'
+import { readFile, stat } from 'node:fs/promises'
+
+import {
+  MISSING_CONFIG_MESSAGE,
+  loadIgConfig,
+  mergeSetCookie,
+  requireIgAuth,
+  saveIgConfig,
+} from '../src/config.js'
 import { writeIgConfig } from './factories.js'
 
 test('loadIgConfig prefers non-empty env cookie over the file', async () => {
@@ -27,6 +35,32 @@ test('loadIgConfig reads IG_CONFIG_PATH when configPath is omitted', async () =>
   const loaded = await loadIgConfig({ env: { IG_CONFIG_PATH: configPath } })
   assert.equal(loaded.cookie, 'csrftoken=path; sessionid=path')
   assert.equal(loaded.path, configPath)
+})
+
+test('mergeSetCookie updates sessionid and keeps mid without cookie flags', () => {
+  const next = mergeSetCookie('csrftoken=old; sessionid=oldsess; ds_user_id=1; mid=keepme', [
+    'sessionid=newsess; Path=/; HttpOnly',
+    'ds_user_id=99; Path=/',
+    'csrftoken=newcsrf; Path=/',
+  ])
+  assert.equal(next.includes('sessionid=newsess'), true)
+  assert.equal(next.includes('ds_user_id=99'), true)
+  assert.equal(next.includes('csrftoken=newcsrf'), true)
+  assert.equal(next.includes('mid=keepme'), true)
+  assert.equal(next.includes('oldsess'), false)
+  assert.equal(next.includes('HttpOnly'), false)
+  assert.equal(next.includes('Path='), false)
+})
+
+test('saveIgConfig writes cookie and csrf at 0600 without dropping other fields', async () => {
+  const configPath = await writeIgConfig({ cookie: 'sessionid=old', csrf: 'old', extra: 'keep' })
+  await saveIgConfig({ configPath, cookie: 'sessionid=new', csrf: 'newcsrf' })
+  const loaded = JSON.parse(await readFile(configPath, 'utf8'))
+  assert.equal(loaded.cookie, 'sessionid=new')
+  assert.equal(loaded.csrf, 'newcsrf')
+  assert.equal(loaded.extra, 'keep')
+  const info = await stat(configPath)
+  assert.equal(info.mode & 0o777, 0o600)
 })
 
 test('requireIgAuth throws the configure message when cookie is missing', async () => {

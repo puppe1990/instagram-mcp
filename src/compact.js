@@ -14,6 +14,50 @@ function formOf(payload) {
   return payload && typeof payload === 'object' ? payload : {}
 }
 
+function asUserId(value) {
+  if (value == null || value === '') return null
+  return String(value)
+}
+
+function asHandle(value) {
+  return asText(value).trim().replace(/^@/, '')
+}
+
+function compactSsoRow(row, current) {
+  const username = asHandle(row?.username)
+  if (!username) return null
+  return {
+    username,
+    userId: asUserId(row.userId ?? row.pk),
+    current: username.toLowerCase() === current.toLowerCase(),
+  }
+}
+
+/** Linked Instagram handles from FXCAL SSO (no pics, no Facebook).
+ * extras.current is the signed-in handle; prepended when SSO omits it.
+ * @example compactAccounts({ igAccounts: [{ username: 'hora_solar', userId: '1' }] }, { current: 'purplestockapp' })
+ */
+export function compactAccounts(payload, extras = {}) {
+  const current = asHandle(extras.current)
+  const rows = Array.isArray(payload?.igAccounts) ? payload.igAccounts : []
+  const accounts = []
+  const seen = new Set()
+  for (const row of rows) {
+    const compact = compactSsoRow(row, current)
+    if (!compact) continue
+    const key = compact.username.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    accounts.push(compact)
+  }
+  if (current && !seen.has(current.toLowerCase())) {
+    accounts.unshift({ username: current, userId: asUserId(extras.userId), current: true })
+  }
+  if (!accounts.length) throw new Error('nenhuma conta SSO na resposta')
+  const signedIn = current || accounts.find((row) => row.current)?.username || accounts[0].username
+  return { current: signedIn, accounts }
+}
+
 /** Signed-in account without email/phone.
  * Instagram web_form_data sometimes omits username; extras.username is the
  * page-token channel fallback (session.channel).
@@ -31,6 +75,15 @@ export function compactMe(payload, extras = {}) {
     externalUrl: asText(form.external_url),
     chainingEnabled: asBool(form.chaining_enabled),
   }
+}
+
+/** Profile-pic change: upload compact plus the signed-in handle. No CDN URL.
+ * @example compactProfilePic({ username: 'selo_certo', uploadId: '1', status: 'ok', width: 1080, height: 1080, mime: 'image/jpeg' })
+ */
+export function compactProfilePic({ username, uploadId, status, width, height, mime }) {
+  const handle = asText(username).trim()
+  if (!handle) throw new Error('conta sem username na resposta')
+  return { username: handle, ...compactUpload({ uploadId, status, width, height, mime }) }
 }
 
 export function compactUpload({ uploadId, status, width, height, mime, durationMs }) {

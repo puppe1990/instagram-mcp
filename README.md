@@ -1,8 +1,8 @@
 # instagram-mcp
 
 Stdio MCP that controls a logged-in Instagram web session: the account form,
-a profile grid, one post ficha, photo upload, reel upload, feed/reel publish,
-and bio edit.
+linked handles, account switch, a profile grid, one post ficha, photo upload,
+reel upload, feed/reel publish, bio edit, and profile photo.
 
 [![CI](https://github.com/puppe1990/instagram-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/puppe1990/instagram-mcp/actions/workflows/ci.yml)
 
@@ -36,18 +36,26 @@ or `--profile instagram`.
 | Tool              | Auth | Notes                                                        |
 | ----------------- | ---- | ------------------------------------------------------------ |
 | `ig_me`           | yes  | signed-in account (no email/phone)                           |
+| `ig_accounts`     | yes  | linked handles (Switch accounts); no pics                    |
+| `ig_switch`       | yes  | FXCAL SSO login + persist Set-Cookie — explicit ask          |
 | `ig_posts`        | yes  | grid; `url` optional (`@user` or profile URL; default: self) |
 | `ig_media`        | yes  | one post ficha (`/p/` `/reel(s)/` `/tv/` or shortcode)       |
 | `ig_image`        | yes  | rupload a local jpeg/png — explicit ask                      |
 | `ig_video`        | yes  | rupload a local mp4 + jpeg cover — explicit ask              |
 | `ig_publish`      | yes  | `uploadId` + caption; `productType` `clips` for reel         |
 | `ig_profile_edit` | yes  | biography / name / username / site — explicit ask            |
+| `ig_profile_pic`  | yes  | set profile photo from a local jpeg/png — explicit ask       |
 
 Publish a photo: `ig_image` then `ig_publish` with the `uploadId`. Publish a
 reel: `ig_video` then `ig_publish` with `productType: "clips"`. Cover jpeg is
 optional (`cover`); without it ffmpeg extracts the first frame as 1080×1920
-`yuvj420p`. Clips poll `configure_to_clips` up to 24×7s. If the tool returns
+`yuvj420p`. Profile photo: `ig_profile_pic` with a local jpeg/png (rupload
+without `share_type`, then GraphQL `PolarisUserActionSetProfilePicMutation`).
+Clips poll `configure_to_clips` up to 24×7s. If the tool returns
 `pending: true`, do not republish the same `uploadId` — check `ig_posts`.
+`ig_switch` writes `sessionid` from Set-Cookie into
+`~/.config/instagram/config.json` (0600). If `IG_COOKIE` is set, load still
+uses the env (`envCookieWins: true`). Polariz hopper stays in Brave.
 Comments stay in ig-md. Inbox, carousel, and convert-to-business stay out.
 
 ## Test

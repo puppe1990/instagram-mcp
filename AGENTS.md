@@ -30,7 +30,9 @@ Pre-commit: lint-staged + `npm test`. CI GitHub Actions = `npm run ci`.
 - Sem comentário que restabelece o óbvio.
 - `doc_id` da grade em `src/constants.js` (Polaris 2026-12-08; eles rotacionam).
 - Publish foto = REST rupload_igphoto + `/api/v1/media/configure/` (captura 2026-12-09).
+- Foto de perfil = rupload_igphoto sem `share_type` + GraphQL `PolarisUserActionSetProfilePicMutation` `doc_id` 28293585443628449 (Brave hopper 2026-12-13).
 - Publish reel = GET+POST rupload_igvideo + capa rupload_igphoto (mesmo upload_id, media_type 2) + poll `/api/v1/media/configure_to_clips/` (Polariz 2026-12-10). GraphQL só atualiza a UI.
+- Switch = POST FXCAL `ig_sso_users` / `ig_sso_login` (Polariz hopper 2026-12-13). Persist Set-Cookie; env `IG_COOKIE` vence no load.
 
 ## Tests
 
@@ -45,8 +47,9 @@ Pre-commit: lint-staged + `npm test`. CI GitHub Actions = `npm run ci`.
 - `fetchImpl` injetado em client/me/posts/media/image/publish. Default: `fetch`.
 - Cookie só em `src/config.js` (`loadIgConfig` / `requireIgAuth`). Arquivo `~/.config/instagram/config.json` (mesmo do ig-md).
 - Não logar cookie, csrf, `fb_dtsg`, `lsd`, `sessionid`, `x-ig-www-claim`.
-- `ig_image` / `ig_video` / `ig_publish` / `ig_profile_edit` só com pedido explícito.
+- `ig_image` / `ig_video` / `ig_publish` / `ig_profile_edit` / `ig_profile_pic` / `ig_switch` só com pedido explícito.
 - Inbox/DM, carousel, convert_account e dump de comentários ficam fora.
+- Switch: POST FXCAL `ig_sso_users` / `ig_sso_login`. Persist Set-Cookie em `config.json` 0600. Env `IG_COOKIE` vence no load (`envCookieWins`). Polariz hopper fica no Brave.
 - Reel: poll `configure_to_clips` 24×7s até `media.code`. Pendente só com mensagem de transcode. `{status:ok}` sem code é erro. Timeout consulta o grid (mesma caption) ou devolve `{pending:true,uploadId}` — não republicar. Sem circuit breaker.
 
 ## Structure
@@ -60,11 +63,13 @@ src/client.js           GET HTML + GraphQL + REST v1
 src/rupload.js          GET+POST i.instagram.com rupload (photo/video)
 src/shortcode.js        URL /reel(s)|/p/|/tv/ e media_id
 src/profile.js          @usuario / instagram.com/{usuario}
-src/compact.js          me / post / media sem PII
+src/compact.js          me / accounts / post / media sem PII
 src/dimensions.js       largura/altura jpeg e png
 src/video-probe.js      ftyp + tkhd/mdhd do mp4
 src/read-local-bytes.js arquivo local com erro contendo o path
 src/me.js               GET /api/v1/accounts/edit/web_form_data/
+src/accounts.js         POST /api/v1/web/fxcal/ig_sso_users/
+src/switch.js           POST /api/v1/web/fxcal/ig_sso_login/ + persist cookie
 src/posts.js            PolarisProfilePostsQuery + connection
 src/media.js            ficha do post (og HTML)
 src/image.js            POST i.instagram.com/rupload_igphoto
@@ -75,7 +80,8 @@ src/publish-result.js   compact published / pending clips
 src/publish.js          POST /api/v1/media/configure/ (foto)
 src/publish-clips.js    poll configure_to_clips + pending/grid
 src/profile-edit.js     POST /api/v1/web/accounts/edit/
-src/tools.js            ig_me … ig_profile_edit
+src/profile-pic.js      rupload_igphoto (sem share_type) + PolarisUserActionSetProfilePicMutation
+src/tools.js            ig_me, ig_accounts, ig_switch … ig_profile_edit, ig_profile_pic
 src/tool-defs.js        schemas MCP
 src/index.js            stdio MCP name instagram
 test/                   node:test; src/foo.js ↔ test/foo.test.js

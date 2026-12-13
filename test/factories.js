@@ -187,6 +187,53 @@ export function mediaHtml({
   })
 }
 
+export function ssoUsersPayload(accounts, extra = {}) {
+  return {
+    igAccounts: accounts.map((row) => ({
+      userId: row.userId,
+      username: row.username,
+      profilePictureUrl: row.profilePictureUrl ?? 'https://instagram.test/pic.jpg',
+      is2faBypassEligible: row.is2faBypassEligible ?? false,
+    })),
+    fbAccount: extra.fbAccount ?? {
+      obfuscated_account_id: '1',
+      display_name: 'Secret Face',
+      sso_login_available: true,
+    },
+    status: extra.status ?? 'ok',
+  }
+}
+
+export function ssoLoginPayload(overrides = {}) {
+  return {
+    authenticated: overrides.authenticated ?? true,
+    failure_message: overrides.failure_message ?? null,
+    status: overrides.status ?? 'ok',
+  }
+}
+
+/** GraphQL PolarisUserActionSetProfilePicMutation (Brave hopper 2026-12-13). */
+export function profilePicPayload(overrides = {}) {
+  return {
+    data: {
+      xdt_user_action_set_profile_pic: {
+        user: {
+          username: overrides.username ?? 'purplestockapp',
+          pk: overrides.pk ?? '62714346209',
+          profile_pic_url: overrides.profile_pic_url ?? 'https://instagram.test/pic.jpg',
+        },
+      },
+    },
+    status: 'ok',
+  }
+}
+
+export function setCookieResponse(body, cookies, status = 200) {
+  const headers = new Headers({ 'content-type': 'application/json' })
+  for (const line of cookies) headers.append('set-cookie', line)
+  return new Response(JSON.stringify(body), { status, headers })
+}
+
 export function jsonResponse(body, status = 200) {
   return new Response(typeof body === 'string' ? body : JSON.stringify(body), {
     status,
@@ -270,6 +317,18 @@ export function igFetchFake(routes = {}) {
     }
     if (parsed.pathname === '/api/v1/web/accounts/edit/') {
       const payload = routes.edit ?? { status: 'ok' }
+      if (payload instanceof Response) return payload
+      return jsonResponse(payload)
+    }
+    if (parsed.pathname === '/api/v1/web/fxcal/ig_sso_users/') {
+      const payload = payloadFor('ssoUsers', routes, ctx)
+      if (payload == null) return jsonResponse({ error: 'unexpected sso_users' }, 599)
+      if (payload instanceof Response) return payload
+      return jsonResponse(payload)
+    }
+    if (parsed.pathname === '/api/v1/web/fxcal/ig_sso_login/') {
+      const payload = payloadFor('ssoLogin', routes, ctx)
+      if (payload == null) return jsonResponse({ error: 'unexpected sso_login' }, 599)
       if (payload instanceof Response) return payload
       return jsonResponse(payload)
     }

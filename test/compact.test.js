@@ -1,8 +1,16 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { compactMe, compactPublished, compactUpload } from '../src/compact.js'
-import { formDataPayload } from './factories.js'
+import { faker } from '@faker-js/faker'
+
+import {
+  compactAccounts,
+  compactMe,
+  compactProfilePic,
+  compactPublished,
+  compactUpload,
+} from '../src/compact.js'
+import { fakeUsername, formDataPayload } from './factories.js'
 
 test('compactMe keeps public fields and drops email and phone', () => {
   const me = compactMe(formDataPayload())
@@ -78,6 +86,90 @@ test('compactUpload keeps durationMs on a clips upload', () => {
       'durationMs',
     ),
     false,
+  )
+})
+
+test('compactAccounts drops pics and fbAccount and marks current', () => {
+  const current = fakeUsername()
+  let other = fakeUsername()
+  if (other === current) other = `${current}x`
+  const currentId = String(faker.number.int({ min: 1e9, max: 9e12 }))
+  const otherId = String(faker.number.int({ min: 1e9, max: 9e12 }))
+  const compact = compactAccounts(
+    {
+      igAccounts: [
+        {
+          userId: otherId,
+          username: other,
+          profilePictureUrl: 'https://instagram.test/a.jpg',
+          is2faBypassEligible: true,
+        },
+        {
+          userId: currentId,
+          username: current,
+          profilePictureUrl: 'https://instagram.test/b.jpg',
+          is2faBypassEligible: false,
+        },
+      ],
+      fbAccount: { display_name: 'Secret Face', obfuscated_account_id: '1' },
+      status: 'ok',
+    },
+    { current },
+  )
+  assert.equal(compact.current, current)
+  const self = compact.accounts.find((row) => row.username === current)
+  const linked = compact.accounts.find((row) => row.username === other)
+  assert.deepEqual(self, { username: current, userId: currentId, current: true })
+  assert.deepEqual(linked, { username: other, userId: otherId, current: false })
+  const dumped = JSON.stringify(compact)
+  assert.equal(dumped.includes('instagram.test'), false)
+  assert.equal(dumped.includes('Secret Face'), false)
+})
+
+test('compactAccounts prepends the signed-in handle when SSO omits it', () => {
+  const current = fakeUsername()
+  const other = `${fakeUsername()}z`
+  const compact = compactAccounts(
+    {
+      igAccounts: [{ userId: '9', username: other }],
+      status: 'ok',
+    },
+    { current },
+  )
+  assert.equal(compact.accounts[0].username, current)
+  assert.equal(compact.accounts[0].current, true)
+  assert.equal(compact.accounts[0].userId, null)
+  assert.equal(compact.accounts[1].username, other)
+  assert.equal(compact.accounts[1].current, false)
+})
+
+test('compactAccounts throws when SSO is empty and current is missing', () => {
+  assert.throws(
+    () => compactAccounts({ igAccounts: [], status: 'ok' }),
+    (error) => error.message === 'nenhuma conta SSO na resposta',
+  )
+})
+
+test('compactProfilePic keeps handle and upload fields and drops pic URL', () => {
+  const compact = compactProfilePic({
+    username: 'selo_certo',
+    uploadId: '1797165659080',
+    status: 'ok',
+    width: 1080,
+    height: 1080,
+    mime: 'image/jpeg',
+  })
+  assert.deepEqual(compact, {
+    username: 'selo_certo',
+    uploadId: '1797165659080',
+    status: 'ok',
+    width: 1080,
+    height: 1080,
+    mime: 'image/jpeg',
+  })
+  assert.throws(
+    () => compactProfilePic({ username: '', uploadId: '1', status: 'ok' }),
+    (error) => error.message === 'conta sem username na resposta',
   )
 })
 

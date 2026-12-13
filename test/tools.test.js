@@ -4,17 +4,33 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 
-import { igImage, igMe, igMedia, igPosts, igProfileEdit, igPublish, igVideo } from '../src/tools.js'
+import {
+  igAccounts,
+  igImage,
+  igMe,
+  igMedia,
+  igPosts,
+  igProfileEdit,
+  igProfilePic,
+  igPublish,
+  igSwitch,
+  igVideo,
+} from '../src/tools.js'
 import {
   JPEG_1080,
   MP4_1920,
   PNG_1X1,
   configurePayload,
+  fakeUsername,
   feedNode,
   feedPayload,
   formDataPayload,
   igFetchFake,
   mediaHtml,
+  profilePicPayload,
+  setCookieResponse,
+  ssoLoginPayload,
+  ssoUsersPayload,
   threadOpts,
   writeIgConfig,
 } from './factories.js'
@@ -124,8 +140,51 @@ test('igPublish clips forwards pollAttempts', async () => {
   assert.equal(n, 2)
 })
 
+test('igAccounts lists linked handles', async () => {
+  const other = fakeUsername()
+  const fetchImpl = igFetchFake({
+    ssoUsers: ssoUsersPayload([
+      { userId: '9', username: other },
+      { userId: '62714346209', username: 'purplestockapp' },
+    ]),
+  })
+  const result = await igAccounts({}, await deps(fetchImpl))
+  assert.equal(result.current, 'purplestockapp')
+  assert.equal(
+    result.accounts.some((row) => row.username === other),
+    true,
+  )
+})
+
+test('igSwitch persists the SSO session cookie', async () => {
+  const username = fakeUsername()
+  const fetchImpl = igFetchFake({
+    ssoLogin: setCookieResponse(ssoLoginPayload(), [
+      'sessionid=switchedsess; Path=/',
+      'ds_user_id=99; Path=/',
+      'csrftoken=newcsrf; Path=/',
+    ]),
+  })
+  const result = await igSwitch({ username }, await deps(fetchImpl))
+  assert.deepEqual(result, { username, switched: true })
+})
+
 test('igProfileEdit patches biography', async () => {
   const fetchImpl = igFetchFake({ me: formDataPayload(), edit: { status: 'ok' } })
   const result = await igProfileEdit({ biography: 'nova bio' }, await deps(fetchImpl))
   assert.equal(result.biography, 'nova bio')
+})
+
+test('igProfilePic ruploads and mutates from a local path via tools', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'ig-mcp-tool-pic-'))
+  const path = join(dir, 'avatar.jpg')
+  await writeFile(path, JPEG_1080)
+  const fetchImpl = igFetchFake({
+    rupload: { upload_id: '9', status: 'ok' },
+    profilePic: profilePicPayload(),
+  })
+  const result = await igProfilePic({ path }, await deps(fetchImpl))
+  assert.equal(result.uploadId, '9')
+  assert.equal(result.username, 'purplestockapp')
+  assert.equal(result.mime, 'image/jpeg')
 })

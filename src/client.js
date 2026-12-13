@@ -109,16 +109,24 @@ function restJson(response, raw, path) {
   return json
 }
 
+/** GET/POST www.instagram.com/api/v1 REST and keep headers (Set-Cookie).
+ * @example await igRestRaw({ method: 'POST', path: SSO_LOGIN_PATH, body, session, opts })
+ */
+export async function igRestRaw({ method = 'GET', path, body, session, opts = {} } = {}) {
+  const headers = restHeaders(session, {})
+  if (body) headers['content-type'] = 'application/x-www-form-urlencoded'
+  const {
+    auth,
+    response,
+    text: raw,
+  } = await igFetch(`${IG_ORIGIN}${path}`, { method, headers, body: body || undefined }, opts)
+  return { auth, response, json: restJson(response, raw, path) }
+}
+
 /** GET/POST www.instagram.com/api/v1 REST (form or empty).
  * @example await igRest({ method: 'GET', path: WEB_FORM_PATH, session, opts })
  */
-export async function igRest({ method = 'GET', path, body, session, opts = {} } = {}) {
-  const headers = restHeaders(session, {})
-  if (body) headers['content-type'] = 'application/x-www-form-urlencoded'
-  const { response, text: raw } = await igFetch(
-    `${IG_ORIGIN}${path}`,
-    { method, headers, body: body || undefined },
-    opts,
-  )
-  return restJson(response, raw, path)
+export async function igRest(args) {
+  const { json } = await igRestRaw(args)
+  return json
 }
