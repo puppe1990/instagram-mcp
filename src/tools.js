@@ -1,5 +1,6 @@
 import { fetchAccounts } from './accounts.js'
 import { convertAccount } from './convert.js'
+import { fetchInsights } from './insights.js'
 import { uploadFeedImage } from './image.js'
 import { fetchMedia } from './media.js'
 import { fetchMe } from './me.js'
@@ -49,6 +50,13 @@ export async function igConvert(args, opts = {}) {
     showCategory: args.showCategory,
     ...deps(opts),
   })
+}
+
+/** Professional dashboard for the signed-in account (views, interactions, visits).
+ * @example await igInsights({ timeframe: 30 }, opts)
+ */
+export async function igInsights(args = {}, opts = {}) {
+  return fetchInsights({ timeframe: args.timeframe, ...deps(opts) })
 }
 
 /** Profile grid. Empty url uses the signed-in account.

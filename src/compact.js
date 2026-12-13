@@ -115,6 +115,47 @@ export function compactConvert({ username, accountType, categoryId, showCategory
   }
 }
 
+function compactViewsByType(value) {
+  return {
+    clips: value?.clips ?? 0,
+    feed: value?.feed ?? 0,
+    stories: value?.stories ?? 0,
+  }
+}
+
+function compactTopRow(row) {
+  return {
+    mediaId: asText(row?.mediaId),
+    productType: row?.productType || 'feed',
+    views: row?.views ?? 0,
+    accountsEngaged: row?.accountsEngaged ?? 0,
+    takenAt: row?.takenAt ?? null,
+  }
+}
+
+/** Professional dashboard numbers. No CDN thumbs, no email/phone.
+ * @example compactInsights({ username: 'prato_ai', timeframe: 30, views: 0, topContent: [] })
+ */
+export function compactInsights(input = {}) {
+  const username = asText(input.username).trim()
+  if (!username) throw new Error('conta sem username na resposta')
+  const rows = Array.isArray(input.topContent) ? input.topContent : []
+  return {
+    username,
+    timeframe: input.timeframe,
+    views: input.views ?? 0,
+    viewers: input.viewers ?? 0,
+    reach: input.reach ?? 0,
+    interactions: input.interactions ?? 0,
+    accountsEngaged: input.accountsEngaged ?? 0,
+    profileVisits: input.profileVisits ?? 0,
+    bioLinkClicks: input.bioLinkClicks ?? 0,
+    followers: input.followers ?? 0,
+    viewsByType: compactViewsByType(input.viewsByType),
+    topContent: rows.map(compactTopRow),
+  }
+}
+
 export function compactPublished({ shortcode, mediaId, caption, productType }) {
   const code = asText(shortcode).trim()
   if (!code) throw new Error('post sem código na resposta')

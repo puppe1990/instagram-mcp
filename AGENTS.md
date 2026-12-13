@@ -34,6 +34,7 @@ Pre-commit: lint-staged + `npm test`. CI GitHub Actions = `npm run ci`.
 - Publish reel = GET+POST rupload_igvideo + capa rupload_igphoto (mesmo upload_id, media_type 2) + poll `/api/v1/media/configure_to_clips/` (Polariz 2026-12-10). GraphQL só atualiza a UI.
 - Switch = POST FXCAL `ig_sso_users` / `ig_sso_login` (Polariz hopper 2026-12-13). Persist Set-Cookie; env `IG_COOKIE` vence no load.
 - Convert = POST `/api/v1/business/account/convert_account/` (Polariz 2026-12-13, `entry_point=ig_web_settings`). `to_account_type` 2=business 3=creator. Sem `update_business_info`.
+- Insights = GraphQL `PolarisAccountInsights*` (Polariz hopper 2026-12-13, `/accounts/insights/?timeframe=`). `query_params.id` = `ds_user_id`. Janela `America/Los_Angeles` (`Timezone.PST8PDT`). Sem Conversations/Content grid.
 
 ## Tests
 
@@ -49,7 +50,7 @@ Pre-commit: lint-staged + `npm test`. CI GitHub Actions = `npm run ci`.
 - Cookie só em `src/config.js` (`loadIgConfig` / `requireIgAuth`). Arquivo `~/.config/instagram/config.json` (mesmo do ig-md).
 - Não logar cookie, csrf, `fb_dtsg`, `lsd`, `sessionid`, `x-ig-www-claim`.
 - `ig_image` / `ig_video` / `ig_publish` / `ig_profile_edit` / `ig_profile_pic` / `ig_switch` / `ig_convert` só com pedido explícito.
-- Inbox/DM, carousel e dump de comentários ficam fora. Convert: POST Polariz `/api/v1/business/account/convert_account/` (`ig_web_settings`, `to_account_type` 2 business / 3 creator). Contato, WABA e Facebook Page ficam no hopper.
+- Inbox/DM, carousel e dump de comentários ficam fora. Convert: POST Polariz `/api/v1/business/account/convert_account/` (`ig_web_settings`, `to_account_type` 2 business / 3 creator). Contato, WABA e Facebook Page ficam no hopper. Insights: GraphQL account overview da conta logada (Business/Creator).
 - Switch: POST FXCAL `ig_sso_users` / `ig_sso_login`. Persist Set-Cookie em `config.json` 0600. Env `IG_COOKIE` vence no load (`envCookieWins`). Polariz hopper fica no Brave.
 - Reel: poll `configure_to_clips` 24×7s até `media.code`. Pendente só com mensagem de transcode. `{status:ok}` sem code é erro. Timeout consulta o grid (mesma caption) ou devolve `{pending:true,uploadId}` — não republicar. Sem circuit breaker.
 
@@ -72,6 +73,7 @@ src/me.js               GET /api/v1/accounts/edit/web_form_data/
 src/accounts.js         POST /api/v1/web/fxcal/ig_sso_users/
 src/switch.js           POST /api/v1/web/fxcal/ig_sso_login/ + persist cookie
 src/convert.js          POST /api/v1/business/account/convert_account/ (business/creator)
+src/insights.js         GraphQL PolarisAccountInsights* (dashboard profissional)
 src/posts.js            PolarisProfilePostsQuery + connection
 src/media.js            ficha do post (og HTML)
 src/image.js            POST i.instagram.com/rupload_igphoto
@@ -83,7 +85,7 @@ src/publish.js          POST /api/v1/media/configure/ (foto)
 src/publish-clips.js    poll configure_to_clips + pending/grid
 src/profile-edit.js     POST /api/v1/web/accounts/edit/
 src/profile-pic.js      rupload_igphoto (sem share_type) + PolarisUserActionSetProfilePicMutation
-src/tools.js            ig_me, ig_accounts, ig_switch, ig_convert … ig_profile_edit, ig_profile_pic
+src/tools.js            ig_me, ig_accounts, ig_switch, ig_convert, ig_insights … ig_profile_pic
 src/tool-defs.js        schemas MCP
 src/index.js            stdio MCP name instagram
 test/                   node:test; src/foo.js ↔ test/foo.test.js

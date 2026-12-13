@@ -6,6 +6,7 @@ import { faker } from '@faker-js/faker'
 import {
   compactAccounts,
   compactConvert,
+  compactInsights,
   compactMe,
   compactProfilePic,
   compactPublished,
@@ -212,6 +213,61 @@ test('compactConvert keeps type and category and drops email and phone', () => {
   assert.equal(dumped.includes('+5511995597242'), false)
   assert.throws(
     () => compactConvert({ username: '', accountType: 'business', categoryId: '1' }),
+    (error) => error.message === 'conta sem username na resposta',
+  )
+})
+
+test('compactInsights keeps dashboard numbers and drops thumbnails', () => {
+  const username = fakeUsername()
+  const compact = compactInsights({
+    username,
+    timeframe: 30,
+    views: 30,
+    viewers: 9,
+    reach: 8,
+    interactions: 5,
+    accountsEngaged: 2,
+    profileVisits: 7,
+    bioLinkClicks: 1,
+    followers: 5,
+    viewsByType: { clips: 24, feed: 6, stories: 0 },
+    topContent: [
+      {
+        mediaId: '4051318812682139537',
+        productType: 'clips',
+        views: 3,
+        accountsEngaged: 0,
+        takenAt: 1797174882,
+        image: 'https://scontent.cdninstagram.com/secret-thumb.jpg',
+      },
+    ],
+  })
+  assert.deepEqual(compact, {
+    username,
+    timeframe: 30,
+    views: 30,
+    viewers: 9,
+    reach: 8,
+    interactions: 5,
+    accountsEngaged: 2,
+    profileVisits: 7,
+    bioLinkClicks: 1,
+    followers: 5,
+    viewsByType: { clips: 24, feed: 6, stories: 0 },
+    topContent: [
+      {
+        mediaId: '4051318812682139537',
+        productType: 'clips',
+        views: 3,
+        accountsEngaged: 0,
+        takenAt: 1797174882,
+      },
+    ],
+  })
+  const dumped = JSON.stringify(compact)
+  assert.equal(dumped.includes('scontent.cdninstagram.com'), false)
+  assert.throws(
+    () => compactInsights({ username: '', timeframe: 30 }),
     (error) => error.message === 'conta sem username na resposta',
   )
 })

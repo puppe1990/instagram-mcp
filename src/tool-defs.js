@@ -4,6 +4,7 @@ import {
   igAccounts,
   igConvert,
   igImage,
+  igInsights,
   igMe,
   igMedia,
   igPosts,
@@ -67,6 +68,21 @@ function igConvertDef(deps) {
       showCategory: z.boolean().optional().describe('mostra a categoria no perfil; padrão true'),
     },
     run: async (args) => igConvert(args, clientOpts(deps)),
+  }
+}
+
+function igInsightsDef(deps) {
+  return {
+    name: 'ig_insights',
+    description:
+      'Dashboard profissional da conta logada (views, viewers, reach, interações, visitas ao perfil, seguidores e top conteúdo). timeframe 7, 14, 30 ou 90; padrão 30. Só conta Business/Creator.',
+    schema: {
+      timeframe: z
+        .union([z.literal(7), z.literal(14), z.literal(30), z.literal(90)])
+        .optional()
+        .describe('janela em dias; padrão 30'),
+    },
+    run: async (args) => igInsights(args, clientOpts(deps)),
   }
 }
 
@@ -187,6 +203,7 @@ export function buildTools(deps = {}) {
     igAccountsDef(deps),
     igSwitchDef(deps),
     igConvertDef(deps),
+    igInsightsDef(deps),
     igPostsDef(deps),
     igMediaDef(deps),
     igImageDef(deps),

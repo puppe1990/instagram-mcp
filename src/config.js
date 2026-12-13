@@ -20,6 +20,14 @@ export function csrfFromCookie(cookie) {
   return match ? decodeURIComponent(match[1]) : null
 }
 
+/** Instagram pk used as Insights query_params.id (Polariz hopper 2026-12-13).
+ * @example dsUserIdFromCookie('sessionid=s; ds_user_id=37709487880')
+ */
+export function dsUserIdFromCookie(cookie) {
+  const match = String(cookie || '').match(/(?:^|;\s*)ds_user_id=([^;]+)/)
+  return match ? decodeURIComponent(match[1]) : null
+}
+
 /** Load cookie. Env wins per field when non-empty. Same file as ig-md.
  * @example await loadIgConfig({ configPath, env: {} })
  */

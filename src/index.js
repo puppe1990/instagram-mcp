@@ -28,7 +28,7 @@ function registerIgTool(server, tool) {
   })
 }
 
-/** Stdio MCP with ig_me, ig_accounts, ig_switch, ig_convert, ig_posts, ig_media, ig_image, ig_video, ig_publish, ig_profile_edit, ig_profile_pic.
+/** Stdio MCP with ig_me, ig_accounts, ig_switch, ig_convert, ig_insights, ig_posts, ig_media, ig_image, ig_video, ig_publish, ig_profile_edit, ig_profile_pic.
  * @example createServer({ fetchImpl, configPath, env: {} })
  */
 export function createServer(deps = {}) {

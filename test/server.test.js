@@ -7,7 +7,7 @@ import test from 'node:test'
 import { MISSING_CONFIG_MESSAGE } from '../src/config.js'
 import { TOOLS, createServer } from '../src/index.js'
 
-test('TOOLS lists the eleven control tools', () => {
+test('TOOLS lists the twelve control tools', () => {
   assert.deepEqual(
     TOOLS.map((tool) => tool.name),
     [
@@ -15,6 +15,7 @@ test('TOOLS lists the eleven control tools', () => {
       'ig_accounts',
       'ig_switch',
       'ig_convert',
+      'ig_insights',
       'ig_posts',
       'ig_media',
       'ig_image',

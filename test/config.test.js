@@ -8,12 +8,21 @@ import { readFile, stat } from 'node:fs/promises'
 
 import {
   MISSING_CONFIG_MESSAGE,
+  dsUserIdFromCookie,
   loadIgConfig,
   mergeSetCookie,
   requireIgAuth,
   saveIgConfig,
 } from '../src/config.js'
 import { writeIgConfig } from './factories.js'
+
+test('dsUserIdFromCookie reads the Instagram pk from the cookie', () => {
+  assert.equal(
+    dsUserIdFromCookie('csrftoken=x; sessionid=s; ds_user_id=37709487880'),
+    '37709487880',
+  )
+  assert.equal(dsUserIdFromCookie('csrftoken=x; sessionid=s'), null)
+})
 
 test('loadIgConfig prefers non-empty env cookie over the file', async () => {
   const configPath = await writeIgConfig({ cookie: 'csrftoken=file; sessionid=file' })

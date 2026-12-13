@@ -132,6 +132,127 @@ export function configurePayload(overrides = {}) {
   }
 }
 
+function insightsMetric(value) {
+  return { results: [{ value }] }
+}
+
+function insightsAccountUser(node) {
+  return {
+    data: {
+      user: {
+        __typename: 'XFBInstagramUserV2',
+        business_manager: { account_insights_node: node },
+        id: '17841437916403685',
+      },
+    },
+  }
+}
+
+/** Polariz Account Insights ViewsQuery (hopper 2026-12-13). */
+export function insightsViewsPayload({ views = 0, viewers = 0, reach = 0 } = {}) {
+  return insightsAccountUser({
+    views_current_period: insightsMetric(views),
+    viewers_current_period: insightsMetric(viewers),
+    reach_current_period: insightsMetric(reach),
+    views_by_follow_type: { results: [] },
+    ccp_views_current_period: insightsMetric(0),
+    fb_views_current_period: insightsMetric(0),
+    has_fb_crossposted_media: false,
+  })
+}
+
+export function insightsInteractionsPayload({ interactions = 0, accountsEngaged = 0 } = {}) {
+  return insightsAccountUser({
+    total_interactions: insightsMetric(interactions),
+    engaged_accounts: insightsMetric(accountsEngaged),
+    interacted_accounts_by_follow_type: { results: [] },
+  })
+}
+
+export function insightsProfilePayload({ profileVisits = 0, bioLinkClicks = 0 } = {}) {
+  return insightsAccountUser({
+    profile_visits_count: insightsMetric(profileVisits),
+    bio_link_clicks: insightsMetric(bioLinkClicks),
+    contact_button_clicks: { results: [] },
+  })
+}
+
+export function insightsFollowersPayload({ followers = 1, userId = '37709487880' } = {}) {
+  return { data: { userInfo: { follower_count: followers, id: userId } } }
+}
+
+export function insightsViewsByContentPayload(results = []) {
+  return insightsAccountUser({ views_by_media_and_follow_types: { results } })
+}
+
+export function insightsInteractionsByContentPayload(results = []) {
+  return insightsAccountUser({ total_interactions_by_media_type: { results } })
+}
+
+export function insightsTopMediaNode({
+  mediaId = '4051318812682139537',
+  productType = 'CLIPS',
+  creationTime = 1797174882,
+  views = 3,
+  accountsEngaged = 0,
+} = {}) {
+  return {
+    ad_media: null,
+    instagram_media_id: mediaId,
+    creation_time: creationTime,
+    instagram_media_product_type: productType,
+    image: { uri: 'https://scontent.cdninstagram.com/secret-thumb.jpg' },
+    umapi_views_count: { value: { results: [{ total_value: views }] } },
+    interacted_accounts: { value: { results: [{ total_value: accountsEngaged }] } },
+    id: '17960228724325659',
+  }
+}
+
+export function insightsTopViewsPayload(nodes) {
+  return {
+    data: {
+      user: {
+        __typename: 'XFBInstagramUserV2',
+        business_manager: { top_views_media: { nodes } },
+        id: '17841437916403685',
+      },
+    },
+  }
+}
+
+export function insightsTopInteractionsPayload(nodes) {
+  return {
+    data: {
+      user: {
+        __typename: 'XFBInstagramUserV2',
+        business_manager: { top_interacted_media: { nodes } },
+        id: '17841437916403685',
+      },
+    },
+  }
+}
+
+export function insightsRoutes(overrides = {}) {
+  const node = insightsTopMediaNode()
+  return {
+    insightsViews: insightsViewsPayload({ views: 30, viewers: 9, reach: 8 }),
+    insightsInteractions: insightsInteractionsPayload({
+      interactions: 5,
+      accountsEngaged: 2,
+    }),
+    insightsProfile: insightsProfilePayload({ profileVisits: 7, bioLinkClicks: 1 }),
+    insightsFollowers: insightsFollowersPayload({ followers: 5 }),
+    insightsViewsByContent: insightsViewsByContentPayload([
+      { dimension_values: ['CLIPS'], value: 24 },
+      { dimension_values: ['FEED'], value: 6 },
+    ]),
+    insightsInteractionsByContent: insightsInteractionsByContentPayload([]),
+    insightsTopViews: insightsTopViewsPayload([node]),
+    insightsTopInteractions: insightsTopInteractionsPayload([node]),
+    ...overrides,
+  }
+}
+
 export function homeHtml({
   csrf = 'testcsrf',
   lsd = 'testlsd',
