@@ -194,6 +194,7 @@ export function compactMediaItem(item, extras = {}) {
     takenAt: item?.taken_at ?? null,
     caption: mediaCaption(item?.caption),
     image: mediaImageUrl(item),
+    video: item?.video_versions?.[0]?.url ? String(item.video_versions[0].url) : '',
     mediaType: MEDIA_TYPE_NAMES[mediaType] || null,
     carouselCount: mediaType === 8 ? asNumberOrNull(item?.carousel_media_count) : null,
     likeCount: asNumberOrNull(item?.like_count),
