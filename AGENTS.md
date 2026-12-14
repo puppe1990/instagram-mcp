@@ -34,7 +34,9 @@ Pre-commit: lint-staged + `npm test`. CI GitHub Actions = `npm run ci`.
 - Publish reel = GET+POST rupload_igvideo + capa rupload_igphoto (mesmo upload_id, media_type 2) + poll `/api/v1/media/configure_to_clips/` (Polariz 2026-12-10). GraphQL só atualiza a UI.
 - Switch = POST FXCAL `ig_sso_users` / `ig_sso_login` (Polariz hopper 2026-12-13). Persist Set-Cookie; env `IG_COOKIE` vence no load.
 - Convert = POST `/api/v1/business/account/convert_account/` (Polariz 2026-12-13, `entry_point=ig_web_settings`). `to_account_type` 2=business 3=creator. Sem `update_business_info`.
-- Insights = GraphQL `PolarisAccountInsights*` (Polariz hopper 2026-12-13, `/accounts/insights/?timeframe=`). `query_params.id` = `ds_user_id`. Janela `America/Los_Angeles` (`Timezone.PST8PDT`). Sem Conversations/Content grid.
+- Insights = GraphQL `PolarisAccountInsights*` (Polariz hopper 2026-12-13, `/accounts/insights/?timeframe=`). `query_params.id` = `ds_user_id`. Janela `America/Los_Angeles` (`Timezone.PST8PDT`), do início do dia N dias atrás até 23:59:59 do dia PST corrente (captura NL 2026-12-14: o backend agrupa por dia UTC e descarta o dia do `currentPeriodEnd`; fechar em `startOfDay-1` ou em "agora" zerava o dia corrente). Sem Conversations/Content grid.
+- `views_by_media_and_follow_types` vem com código numérico no `dimension_values[0]` (NL 2026-12-14: 16 reel, 9 carrossel, 2 post) e o tipo de follow em `[1]`. Código desconhecido cai em `other`.
+- Mídia = REST `/api/v1/media/{pk}/info/` (captura NL 2026-12-14). `play_count`/`ig_play_count` = views do reel; carrossel traz `carousel_media_count`. Shortcode→pk em `shortcode.js`. Fallback: og HTML do post.
 
 ## Tests
 
@@ -75,7 +77,7 @@ src/switch.js           POST /api/v1/web/fxcal/ig_sso_login/ + persist cookie
 src/convert.js          POST /api/v1/business/account/convert_account/ (business/creator)
 src/insights.js         GraphQL PolarisAccountInsights* (dashboard profissional)
 src/posts.js            PolarisProfilePostsQuery + connection
-src/media.js            ficha do post (og HTML)
+src/media.js            ficha do post (REST media info + fallback og)
 src/image.js            POST i.instagram.com/rupload_igphoto
 src/clips-cover.js      ffmpeg 1080×1920 yuvj420p
 src/video.js            GET+POST rupload_igvideo + capa jpeg

@@ -39,14 +39,17 @@ function startOfZonedDayUnix(nowMs, timeZone) {
   return Math.floor(start / 1000)
 }
 
-/** Polariz DateTime.now(Timezone.PST8PDT).startOfDay() window + rolling now.
+/** Polariz DateTime.now(Timezone.PST8PDT) window: start of the day N days ago
+ * through 23:59:59 of the current PST day. O backend agrupa por dia (UTC) e
+ * descarta o dia do currentPeriodEnd; fechando em "agora" as views do dia
+ * corrente somem (NL 2026-12-14: agora = 0 views, 23:59:59 PST = 4 views).
  * @example insightsPeriod(30, 1797181457433)
  */
 export function insightsPeriod(days, nowMs = Date.now()) {
   const rollingEnd = Math.floor(nowMs / 1000)
   return {
     currentPeriodStart: startOfZonedDayUnix(nowMs - days * 86400000, INSIGHTS_TIMEZONE),
-    currentPeriodEnd: startOfZonedDayUnix(nowMs, INSIGHTS_TIMEZONE) - 1,
+    currentPeriodEnd: startOfZonedDayUnix(nowMs + 86400000, INSIGHTS_TIMEZONE) - 1,
     rollingStart: rollingEnd - days * 86400,
     rollingEnd,
   }
@@ -89,15 +92,33 @@ function asProductType(value) {
   const raw = String(value || '').toUpperCase()
   if (raw === 'CLIPS' || raw === 'REELS') return 'clips'
   if (raw === 'STORIES' || raw === 'STORY') return 'stories'
-  if (raw === 'CAROUSEL') return 'carousel'
+  if (raw === 'CAROUSEL' || raw === 'CAROUSEL_CONTAINER') return 'carousel'
   return 'feed'
 }
 
+/** views_by_media_and_follow_types traz códigos numéricos de tipo de mídia
+ * (NL 2026-12-14: 16 = reel, 9 = carrossel, 2 = post simples) e o tipo de
+ * follow como segunda dimensão. Código desconhecido cai em `other`.
+ */
+const VIEWS_BY_MEDIA_CODE = { 2: 'feed', 9: 'carousel', 16: 'clips' }
+
+function viewsBucket(value) {
+  const raw = String(value ?? '')
+    .trim()
+    .toUpperCase()
+  if (/^\d+$/.test(raw)) return VIEWS_BY_MEDIA_CODE[Number(raw)] || 'other'
+  if (raw === 'CLIPS' || raw === 'REELS') return 'clips'
+  if (raw === 'STORIES' || raw === 'STORY') return 'stories'
+  if (raw === 'CAROUSEL') return 'carousel'
+  if (raw === 'FEED') return 'feed'
+  return 'other'
+}
+
 function viewsByTypeFromResults(results) {
-  const viewsByType = { clips: 0, feed: 0, stories: 0 }
+  const viewsByType = { clips: 0, feed: 0, carousel: 0, stories: 0, other: 0 }
   for (const row of results || []) {
-    const key = asProductType(row?.dimension_values?.[0])
-    if (key in viewsByType) viewsByType[key] += Number(row.value) || 0
+    const bucket = viewsBucket(row?.dimension_values?.[0])
+    viewsByType[bucket] += Number(row.value) || 0
   }
   return viewsByType
 }
