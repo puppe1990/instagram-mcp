@@ -32,12 +32,20 @@ async function authed(
   return threadOpts(fetchImpl, configPath)
 }
 
-test('insightsPeriod uses Polariz PST8PDT start of day for the account window', () => {
+test('insightsPeriod uses PST8PDT start of day and includes the current day', () => {
   const period = insightsPeriod(30, NOW_MS)
   assert.equal(period.currentPeriodStart, 1794556800)
-  assert.equal(period.currentPeriodEnd, 1797148799)
+  assert.equal(period.currentPeriodEnd, 1797235199)
   assert.equal(period.rollingStart, 1794589457)
   assert.equal(period.rollingEnd, 1797181457)
+})
+
+test('insightsPeriod keeps posts published today inside the window', () => {
+  const nowMs = 1797278324728
+  const period = insightsPeriod(30, nowMs)
+  const publishedToday = 1797251320
+  assert.ok(publishedToday >= period.currentPeriodStart)
+  assert.ok(publishedToday <= period.currentPeriodEnd)
 })
 
 test('fetchInsights requires ds_user_id on the cookie', async () => {
@@ -97,7 +105,7 @@ test('fetchInsights POSTs Polariz account queries and keeps the compact', async 
     profileVisits: 7,
     bioLinkClicks: 1,
     followers: 5,
-    viewsByType: { clips: 24, feed: 6, stories: 0 },
+    viewsByType: { clips: 24, feed: 6, carousel: 0, stories: 0, other: 0 },
     topContent: [
       {
         mediaId,
@@ -116,7 +124,7 @@ test('fetchInsights POSTs Polariz account queries and keeps the compact', async 
   assert.equal(views.variables.query_params.access_token, '')
   assert.equal(views.variables.query_params.id, USER_ID)
   assert.equal(views.variables.currentPeriodStart, 1794556800)
-  assert.equal(views.variables.currentPeriodEnd, 1797148799)
+  assert.equal(views.variables.currentPeriodEnd, 1797235199)
   const followers = fetchImpl.calls.find(
     (call) => call.friendly === 'PolarisAccountInsightsFollowersQuery',
   )
@@ -132,6 +140,32 @@ test('fetchInsights POSTs Polariz account queries and keeps the compact', async 
     fetchImpl.calls.some((call) => call.friendly === 'PolarisAccountInsightsConversationsQuery'),
     false,
   )
+})
+
+test('fetchInsights maps the numeric media-type codes from views by content', async () => {
+  const fetchImpl = igFetchFake({
+    html: homeHtml({ username: 'purplestockapp' }),
+    ...insightsRoutes({
+      insightsViewsByContent: insightsViewsByContentPayload([
+        { dimension_values: ['16', '1'], value: 51 },
+        { dimension_values: ['9', '2'], value: 5 },
+        { dimension_values: ['2', '1'], value: 3 },
+        { dimension_values: ['7', '1'], value: 2 },
+      ]),
+    }),
+  })
+  const result = await fetchInsights({
+    timeframe: 30,
+    nowMs: NOW_MS,
+    ...(await authed(fetchImpl)),
+  })
+  assert.deepEqual(result.viewsByType, {
+    clips: 51,
+    feed: 3,
+    carousel: 5,
+    stories: 0,
+    other: 2,
+  })
 })
 
 test('fetchInsights throws when the account is not professional', async () => {

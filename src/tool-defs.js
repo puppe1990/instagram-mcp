@@ -75,7 +75,7 @@ function igInsightsDef(deps) {
   return {
     name: 'ig_insights',
     description:
-      'Dashboard profissional da conta logada (views, viewers, reach, interações, visitas ao perfil, seguidores e top conteúdo). timeframe 7, 14, 30 ou 90; padrão 30. Só conta Business/Creator.',
+      'Dashboard profissional da conta logada (views, viewers, reach, interações, visitas ao perfil, seguidores, views por tipo de mídia e top conteúdo). timeframe 7, 14, 30 ou 90; padrão 30. Só conta Business/Creator.',
     schema: {
       timeframe: z
         .union([z.literal(7), z.literal(14), z.literal(30), z.literal(90)])
@@ -105,7 +105,8 @@ function igPostsDef(deps) {
 function igMediaDef(deps) {
   return {
     name: 'ig_media',
-    description: 'Ficha de um post/reel do Instagram (URL /p/ /reel(s)/ /tv/ ou shortcode).',
+    description:
+      'Ficha de um post/reel do Instagram com estatísticas (curtidas, comentários, views do reel, slides do carrossel). URL /p/ /reel(s)/ /tv/ ou shortcode.',
     schema: {
       url: z.string().describe('URL instagram.com/p|/reel(s)|/tv/ ou shortcode'),
     },

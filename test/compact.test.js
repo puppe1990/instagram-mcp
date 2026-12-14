@@ -7,6 +7,7 @@ import {
   compactAccounts,
   compactConvert,
   compactInsights,
+  compactMediaItem,
   compactMe,
   compactProfilePic,
   compactPublished,
@@ -230,7 +231,7 @@ test('compactInsights keeps dashboard numbers and drops thumbnails', () => {
     profileVisits: 7,
     bioLinkClicks: 1,
     followers: 5,
-    viewsByType: { clips: 24, feed: 6, stories: 0 },
+    viewsByType: { clips: 24, feed: 6, carousel: 4, stories: 0 },
     topContent: [
       {
         mediaId: '4051318812682139537',
@@ -253,7 +254,7 @@ test('compactInsights keeps dashboard numbers and drops thumbnails', () => {
     profileVisits: 7,
     bioLinkClicks: 1,
     followers: 5,
-    viewsByType: { clips: 24, feed: 6, stories: 0 },
+    viewsByType: { clips: 24, feed: 6, carousel: 4, stories: 0, other: 0 },
     topContent: [
       {
         mediaId: '4051318812682139537',
@@ -269,5 +270,60 @@ test('compactInsights keeps dashboard numbers and drops thumbnails', () => {
   assert.throws(
     () => compactInsights({ username: '', timeframe: 30 }),
     (error) => error.message === 'conta sem username na resposta',
+  )
+})
+
+test('compactMediaItem keeps the post stats and drops the raw item', () => {
+  const compact = compactMediaItem({
+    code: 'DgxZMXbvl5e',
+    pk: '4049128340940807774',
+    media_type: 2,
+    product_type: 'clips',
+    taken_at: 1796913759,
+    like_count: 5,
+    comment_count: 0,
+    play_count: 17,
+    ig_play_count: 17,
+    carousel_media_count: 0,
+    caption: { text: 'Estoque com QR no celular.' },
+    image_versions2: { candidates: [{ url: 'https://instagram.test/a.jpg' }] },
+    user: { username: 'purplestockapp', pk: '62714346209' },
+  })
+  assert.deepEqual(compact, {
+    shortcode: 'DgxZMXbvl5e',
+    mediaId: '4049128340940807774',
+    url: 'https://www.instagram.com/reels/DgxZMXbvl5e/',
+    productType: 'clips',
+    takenAt: 1796913759,
+    caption: 'Estoque com QR no celular.',
+    image: 'https://instagram.test/a.jpg',
+    mediaType: 'video',
+    carouselCount: null,
+    likeCount: 5,
+    commentCount: 0,
+    viewCount: 17,
+    owner: 'purplestockapp',
+  })
+})
+
+test('compactMediaItem counts the slides of a carousel', () => {
+  const compact = compactMediaItem({
+    code: 'Dg7dFpYFsu-',
+    pk: '4051960221123660734',
+    media_type: 8,
+    product_type: 'carousel_container',
+    carousel_media_count: 6,
+    like_count: 2,
+    caption: { text: 'Achado no Mercado Livre.' },
+    user: { username: 'pix.eletro' },
+  })
+  assert.equal(compact.url, 'https://www.instagram.com/p/Dg7dFpYFsu-/')
+  assert.equal(compact.mediaType, 'carousel')
+  assert.equal(compact.carouselCount, 6)
+  assert.equal(compact.viewCount, null)
+  assert.equal(compact.commentCount, null)
+  assert.throws(
+    () => compactMediaItem({ pk: '1' }),
+    (error) => error.message === 'post sem código na resposta',
   )
 })

@@ -119,7 +119,9 @@ function compactViewsByType(value) {
   return {
     clips: value?.clips ?? 0,
     feed: value?.feed ?? 0,
+    carousel: value?.carousel ?? 0,
     stories: value?.stories ?? 0,
+    other: value?.other ?? 0,
   }
 }
 
@@ -153,6 +155,51 @@ export function compactInsights(input = {}) {
     followers: input.followers ?? 0,
     viewsByType: compactViewsByType(input.viewsByType),
     topContent: rows.map(compactTopRow),
+  }
+}
+
+function asNumberOrNull(value) {
+  if (value == null || value === '') return null
+  const number = Number(value)
+  return Number.isFinite(number) ? number : null
+}
+
+const MEDIA_TYPE_NAMES = { 1: 'image', 2: 'video', 8: 'carousel' }
+
+function mediaCaption(value) {
+  if (value && typeof value === 'object') return asText(value.text)
+  return asText(value)
+}
+
+function mediaImageUrl(item) {
+  const candidates = item?.image_versions2?.candidates
+  return Array.isArray(candidates) && candidates[0]?.url ? String(candidates[0].url) : ''
+}
+
+/** One post ficha from /api/v1/media/{id}/info/ (NL capture 2026-12-14).
+ * play_count é a view do reel; carrossel só carrega a contagem de slides.
+ * @example compactMediaItem({ code: 'DgxZMXbvl5e', media_type: 2, play_count: 17 })
+ */
+export function compactMediaItem(item, extras = {}) {
+  const shortcode = asText(item?.code || extras.shortcode).trim()
+  if (!shortcode) throw new Error('post sem código na resposta')
+  const productType = asText(item?.product_type) || 'feed'
+  const path = productType === 'clips' ? 'reels' : 'p'
+  const mediaType = asNumberOrNull(item?.media_type)
+  return {
+    shortcode,
+    mediaId: asText(item?.pk ?? item?.id),
+    url: `https://www.instagram.com/${path}/${shortcode}/`,
+    productType,
+    takenAt: item?.taken_at ?? null,
+    caption: mediaCaption(item?.caption),
+    image: mediaImageUrl(item),
+    mediaType: MEDIA_TYPE_NAMES[mediaType] || null,
+    carouselCount: mediaType === 8 ? asNumberOrNull(item?.carousel_media_count) : null,
+    likeCount: asNumberOrNull(item?.like_count),
+    commentCount: asNumberOrNull(item?.comment_count),
+    viewCount: asNumberOrNull(item?.play_count ?? item?.view_count ?? item?.ig_play_count),
+    owner: asText(item?.user?.username),
   }
 }
 

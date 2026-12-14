@@ -82,11 +82,43 @@ export function feedNode(overrides = {}) {
     media_type: overrides.media_type ?? 1,
     comment_count: overrides.comment_count ?? 0,
     like_count: overrides.like_count ?? 0,
+    view_count: overrides.view_count ?? null,
+    carousel_media_count: overrides.carousel_media_count ?? 0,
     user: {
       pk: overrides.userId ?? '62714346209',
       username: overrides.username ?? 'purplestockapp',
     },
   }
+}
+
+/** /api/v1/media/{id}/info/ item (NL capture 2026-12-14). */
+export function mediaNode(overrides = {}) {
+  return {
+    code: overrides.code ?? 'DgtW8njyCTu',
+    pk: overrides.pk ?? '4047992562744042734',
+    media_type: overrides.media_type ?? 1,
+    product_type: overrides.product_type ?? 'feed',
+    taken_at: overrides.taken_at ?? 1796778343,
+    like_count: overrides.like_count ?? 5,
+    comment_count: overrides.comment_count ?? 0,
+    play_count: overrides.play_count ?? null,
+    ig_play_count: overrides.ig_play_count ?? null,
+    carousel_media_count: overrides.carousel_media_count ?? 0,
+    caption: { text: overrides.caption ?? faker.lorem.sentence() },
+    image_versions2: {
+      candidates: [
+        { url: overrides.image ?? 'https://instagram.test/media.jpg', width: 1080, height: 1350 },
+      ],
+    },
+    user: {
+      pk: overrides.userId ?? '62714346209',
+      username: overrides.username ?? 'purplestockapp',
+    },
+  }
+}
+
+export function mediaInfoPayload(item = mediaNode()) {
+  return { items: [item], num_results: 1, more_available: false, status: 'ok' }
 }
 
 export function feedPayload(nodes, { cursor = null, hasNext = false } = {}) {
@@ -408,6 +440,13 @@ export function igFetchFake(routes = {}) {
     }
     if (method === 'GET' && parsed.pathname.includes('web_form_data')) {
       const payload = routes.me ?? formDataPayload()
+      if (payload instanceof Response) return payload
+      return jsonResponse(payload)
+    }
+    const mediaInfoId = parsed.pathname.match(/^\/api\/v1\/media\/(\d+)\/info\/$/)?.[1]
+    if (method === 'GET' && mediaInfoId) {
+      const payload = payloadFor('mediaInfo', routes, { ...ctx, mediaId: mediaInfoId })
+      if (payload == null) return jsonResponse({ error: 'unexpected media info' }, 599)
       if (payload instanceof Response) return payload
       return jsonResponse(payload)
     }

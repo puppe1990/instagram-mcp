@@ -33,6 +33,7 @@ test('fetchProfilePosts maps the first grid page from PolarisProfilePostsQuery',
     product_type: 'clips',
     comment_count: 0,
     like_count: 3,
+    view_count: 17,
     taken_at: 1775000000,
   })
   const fetchImpl = igFetchFake({
@@ -46,7 +47,10 @@ test('fetchProfilePosts maps the first grid page from PolarisProfilePostsQuery',
   assert.equal(result.posts[0].url, 'https://www.instagram.com/p/DgtW8njyCTu/')
   assert.equal(result.posts[0].caption, 'Sistema de estoque com QR code.')
   assert.equal(result.posts[0].mediaId, '4047992562744042734')
+  assert.equal(result.posts[0].viewCount, null)
+  assert.equal(result.posts[0].carouselCount, null)
   assert.equal(result.posts[1].url, 'https://www.instagram.com/reels/DNYHBPERM5J/')
+  assert.equal(result.posts[1].viewCount, 17)
   const first = fetchImpl.calls.find((call) => call.friendly === 'PolarisProfilePostsQuery')
   assert.equal(first.variables.username, 'purplestockapp')
   assert.equal(first.variables.data.count, 12)

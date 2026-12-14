@@ -24,6 +24,8 @@ function mapNode(node) {
     takenAt: node?.taken_at ?? null,
     commentCount: node?.comment_count ?? null,
     likeCount: node?.like_count ?? null,
+    viewCount: node?.view_count ?? null,
+    carouselCount: node?.carousel_media_count || null,
     productType: node?.product_type || 'feed',
   }
 }
