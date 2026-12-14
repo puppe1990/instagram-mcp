@@ -297,6 +297,7 @@ test('compactMediaItem keeps the post stats and drops the raw item', () => {
     takenAt: 1796913759,
     caption: 'Estoque com QR no celular.',
     image: 'https://instagram.test/a.jpg',
+    video: '',
     mediaType: 'video',
     carouselCount: null,
     likeCount: 5,

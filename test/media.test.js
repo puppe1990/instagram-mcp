@@ -46,6 +46,7 @@ test('fetchMedia reads stats from /api/v1/media/{id}/info/', async () => {
     takenAt: 1796913759,
     caption: 'Estoque com QR no celular.',
     image: 'https://instagram.test/media.jpg',
+    video: '',
     mediaType: 'video',
     carouselCount: null,
     likeCount: 5,
